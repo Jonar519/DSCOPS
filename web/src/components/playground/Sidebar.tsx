@@ -46,7 +46,17 @@ export function Sidebar({ workspace: ws }: { workspace: WorkspaceApi }) {
         {ws.unavailable ? (
           <p className="m-2 flex gap-2 rounded-md border border-amber/30 bg-amber/[0.07] p-3 text-xs text-paper">
             <IconAlert size={14} className="mt-0.5 shrink-0 text-amber" />
-            No se pudieron cargar tus proyectos. Puedes seguir editando, pero no se guardará nada.
+            <span>
+              No pudimos cargar tus proyectos. Puedes seguir escribiendo, pero no se guardará nada hasta que
+              vuelva la conexión.
+              <button
+                type="button"
+                onClick={ws.retry}
+                className="mt-2 block rounded border border-line px-2 py-1 text-[11px] hover:border-brand hover:text-brand"
+              >
+                Reintentar
+              </button>
+            </span>
           </p>
         ) : !tree ? (
           <SkeletonRows />

@@ -76,7 +76,7 @@ export function TargetPicker({
 
 export function ApiStatus({ health }: { health: Health | null | "offline" }) {
   const offline = health === "offline";
-  const label = health === null ? "Conectando con la API…" : offline ? "API sin conexión" : `API v${health.version}`;
+  const label = health === null ? "Conectando…" : offline ? "Sin conexión" : `API v${health.version}`;
   return (
     <span className="inline-flex items-center gap-2 text-xs text-pencil" role="status">
       <span className="relative flex size-2">

@@ -21,7 +21,7 @@ import type { Diagnostic } from "@/lib/types";
 import { Button } from "../ui/Button";
 import { Frame } from "../ui/Frame";
 import {
-  IconAlert, IconCheck, IconError, IconFolder, IconGithub, IconPlay, IconShield, IconX,
+  IconAlert, IconCheck, IconError, IconFolder, IconGithub, IconPlay, IconRefresh, IconShield, IconX,
 } from "../ui/Icons";
 import { Logo } from "../ui/Logo";
 import { Artifacts } from "./Artifacts";
@@ -86,7 +86,7 @@ export function Playground() {
     <div className="flex min-h-dvh flex-col lg:h-dvh lg:overflow-hidden">
       <Header compiler={compiler} workspace={workspace} onToggleDrawer={() => setDrawer((v) => !v)} />
 
-      <AnimatePresence>{compiler.health === "offline" && <OfflineNotice />}</AnimatePresence>
+      <AnimatePresence>{compiler.health === "offline" && <OfflineNotice onRetry={compiler.retryConnection} />}</AnimatePresence>
 
       <main className="relative grid flex-1 gap-5 p-4 lg:min-h-0 lg:grid-cols-[17rem_minmax(0,1fr)_minmax(26rem,0.85fr)] lg:p-5">
         {/* ---------------------------- Proyectos --------------------------- */}
@@ -259,7 +259,7 @@ function SaveIndicator({ state, unavailable }: { state: SaveState; unavailable: 
     saved: ["Guardado", "text-pencil"],
     dirty: ["Cambios sin guardar…", "text-pencil"],
     saving: ["Guardando…", "text-pencil"],
-    error: ["Error al guardar", "text-fail"],
+    error: ["No se pudo guardar. Reintentando…", "text-amber"],
   }[state];
   return (
     <span role="status" className={`text-xs ${tone}`}>
@@ -269,19 +269,29 @@ function SaveIndicator({ state, unavailable }: { state: SaveState; unavailable: 
   );
 }
 
-function OfflineNotice() {
+function OfflineNotice({ onRetry }: { onRetry: () => void }) {
   return (
     <motion.div
+      role="status"
       initial={{ opacity: 0, height: 0 }}
       animate={{ opacity: 1, height: "auto" }}
       exit={{ opacity: 0, height: 0 }}
-      className="overflow-hidden border-b border-fail/30 bg-fail/[0.08]"
+      className="overflow-hidden border-b border-amber/30 bg-amber/[0.08]"
     >
-      <p className="px-5 py-2.5 text-sm text-paper">
-        <IconAlert size={14} className="mr-2 inline text-fail" />
-        No hay conexión con la API de DSCOPS. Recarga la página en unos segundos. En local, arráncala con{" "}
-        <code className="rounded bg-ink-deep px-1.5 py-0.5 font-mono text-[13px] text-brand">uv run dscops serve</code>.
-      </p>
+      <div className="flex flex-wrap items-center gap-x-4 gap-y-2 px-5 py-2.5 text-sm text-paper">
+        <IconAlert size={14} className="shrink-0 text-amber" />
+        <p className="min-w-0 flex-1">
+          No tenemos conexión con el servicio. Puedes seguir escribiendo; validar y compilar volverán a funcionar
+          cuando se restablezca.
+          {/* Solo se ve al desarrollar: un visitante no tiene por qué saber cómo se arranca la API. */}
+          {process.env.NODE_ENV !== "production" && (
+            <span className="text-pencil"> (En local: <code className="font-mono text-brand">uv run dscops serve</code>)</span>
+          )}
+        </p>
+        <Button onClick={onRetry} className="px-3 py-1 text-xs">
+          <IconRefresh size={12} /> Reintentar
+        </Button>
+      </div>
     </motion.div>
   );
 }
@@ -304,8 +314,8 @@ function Verdict({ compiler }: { compiler: Compiler }) {
     detail = "Generando los archivos de cada destino.";
   } else if (phase === "failed") {
     tone = "error";
-    title = "No se pudo analizar";
-    detail = "La API no respondió. Inténtalo de nuevo.";
+    title = "No pudimos analizar tu archivo";
+    detail = "Revisa tu conexión e inténtalo de nuevo.";
   } else if (phase === "done" && skipped.length > 0) {
     tone = artifacts.length ? "warn" : "error";
     title = artifacts.length ? "Compilado parcialmente" : "No se generó ningún destino";

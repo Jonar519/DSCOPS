@@ -49,6 +49,13 @@ export function useCompiler() {
     api.targets().then(setTargets).catch(() => undefined);
   }, []);
 
+  /** Vuelve a preguntar por el servicio (botón «Reintentar» del aviso de conexión). */
+  const retryConnection = useCallback(() => {
+    setHealth(null);
+    api.health().then(setHealth).catch(() => setHealth("offline"));
+    api.targets().then(setTargets).catch(() => undefined);
+  }, []);
+
   /* --------------------------------- Acciones -------------------------------- */
   const check = useCallback(async (code: string) => {
     const id = ++requestId.current;
@@ -147,6 +154,7 @@ export function useCompiler() {
     setSource, loadSample, toggleTarget, compile,
     check: () => check(source),
     dismissError: () => setError(null),
+    retryConnection,
   };
 }
 

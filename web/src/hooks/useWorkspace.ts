@@ -24,6 +24,7 @@ interface Active {
 
 const LAST_KEY = "dscops:last";
 const SAVE_DELAY_MS = 800;
+const SAVE_RETRY_MS = 5000;
 const STORAGE_POLL_MS = 20_000;
 
 function recall(): Active | null {
@@ -128,6 +129,7 @@ export function useWorkspace(onOpen: (source: string) => void) {
       pending.current ??= text;
       setSave("error");
       setError((e as Error).message);
+      timer.current = setTimeout(() => void flush(), SAVE_RETRY_MS);
     }
   }, [track, namesOf]);
 
@@ -186,32 +188,40 @@ export function useWorkspace(onOpen: (source: string) => void) {
   );
 
   /* ------------------------------ carga inicial ---------------------------- */
+  const load = useCallback(async () => {
+    try {
+      let tree = await api.workspace();
+      // La API perdió su memoria (reinicio o instancia nueva): se recupera la copia del navegador.
+      if (tree.storage.mode === "memory" && (await restoreFromMirror(tree))) tree = await api.workspace();
+      if (!tree.projects.length) {
+        const project = await api.createProject("Mi proyecto");
+        await api.createDocument(project.id, "app.dscops", DEFAULT_SAMPLE.source);
+        tree = await api.workspace();
+        if (tree.storage.mode === "memory") mirror.saveDoc("Mi proyecto", "app.dscops", DEFAULT_SAMPLE.source);
+      }
+      setWorkspace(tree);
+      const last = recall();
+      const exists = tree.projects.some(
+        (p) => p.project.id === last?.projectId && p.documents.some((d) => d.id === last?.documentId),
+      );
+      if (last && exists) await open(last.projectId, last.documentId);
+      else await openAnyOrClose(tree);
+    } catch {
+      setUnavailable(true);
+    }
+  }, [open, openAnyOrClose]);
+
   useEffect(() => {
     if (started.current) return; // StrictMode ejecuta los efectos dos veces en desarrollo
     started.current = true;
-    void (async () => {
-      try {
-        let tree = await api.workspace();
-        // La API perdió su memoria (reinicio o instancia nueva): se recupera la copia del navegador.
-        if (tree.storage.mode === "memory" && (await restoreFromMirror(tree))) tree = await api.workspace();
-        if (!tree.projects.length) {
-          const project = await api.createProject("Mi proyecto");
-          await api.createDocument(project.id, "app.dscops", DEFAULT_SAMPLE.source);
-          tree = await api.workspace();
-          if (tree.storage.mode === "memory") mirror.saveDoc("Mi proyecto", "app.dscops", DEFAULT_SAMPLE.source);
-        }
-        setWorkspace(tree);
-        const last = recall();
-        const exists = tree.projects.some(
-          (p) => p.project.id === last?.projectId && p.documents.some((d) => d.id === last?.documentId),
-        );
-        if (last && exists) await open(last.projectId, last.documentId);
-        else await openAnyOrClose(tree);
-      } catch {
-        setUnavailable(true);
-      }
-    })();
-  }, [open, openAnyOrClose]);
+    void load();
+  }, [load]);
+
+  /** Botón «Reintentar» cuando no se pudieron cargar los proyectos. */
+  const retry = useCallback(() => {
+    setUnavailable(false);
+    void load();
+  }, [load]);
 
   // Guardar al ocultar la pestaña: el temporizador podría no llegar a dispararse.
   useEffect(() => {
@@ -356,7 +366,7 @@ export function useWorkspace(onOpen: (source: string) => void) {
     workspace?.projects.flatMap((p) => p.documents).find((d) => d.id === active?.documentId)?.name ?? null;
 
   return {
-    workspace, unavailable, active, activeName, save, error,
+    workspace, unavailable, retry, active, activeName, save, error,
     dismissError: () => setError(null),
     queueSave, snapshot, listVersions, restoreVersion, syncStorage,
     openDocument, createProject, renameProject, deleteProject,

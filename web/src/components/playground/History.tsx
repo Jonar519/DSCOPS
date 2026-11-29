@@ -49,7 +49,7 @@ export function History({ disabled, load, restore }: HistoryProps) {
             </p>
             <div className="scroll-thin max-h-72 overflow-y-auto">
               {failed ? (
-                <p className="px-2 py-3 text-sm text-fail">No se pudo cargar el historial.</p>
+                <p className="px-2 py-3 text-sm text-fail">No pudimos cargar el historial. Cierra y vuelve a abrirlo.</p>
               ) : versions === null ? (
                 <p className="px-2 py-3 text-sm text-pencil">Cargando…</p>
               ) : versions.length === 0 ? (
