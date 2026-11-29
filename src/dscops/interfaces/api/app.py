@@ -6,6 +6,8 @@ use case, serialize the result. No compiler logic lives here.
 
 from __future__ import annotations
 
+import os
+
 from fastapi import APIRouter, FastAPI
 from fastapi.responses import RedirectResponse
 
@@ -41,7 +43,20 @@ ese destino: va en `skipped` y el resto se genera.
 Los errores de formato de la petición devuelven HTTP 422.
 """.strip()
 
+
+def _servers() -> list[dict[str, str]] | None:
+    """Public prefix under which the API is reachable, so Swagger's "Try it out" hits the right URL.
+
+    On Vercel the API lives under ``/api`` of the shared domain (the prefix is stripped before
+    FastAPI sees the request). Elsewhere set ``DSCOPS_API_PREFIX`` if a proxy adds one.
+    """
+
+    prefix = os.environ.get("DSCOPS_API_PREFIX") or ("/api" if os.environ.get("VERCEL") else "")
+    return [{"url": prefix}] if prefix else None
+
+
 app = FastAPI(
+    servers=_servers(),
     title="DSCOPS API",
     version=__version__,
     description=_API_DESCRIPTION,

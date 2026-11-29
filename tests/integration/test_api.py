@@ -157,3 +157,15 @@ def test_compile_reports_skipped_target_and_honours_strict(client: TestClient) -
         "/v1/compile", json={"source": insecure, "targets": ["compose"], "strict": False}
     ).json()
     assert relaxed["ok"] is True
+
+
+def test_openapi_servers_follow_the_public_prefix(monkeypatch: pytest.MonkeyPatch) -> None:
+    from dscops.interfaces.api.app import _servers
+
+    monkeypatch.delenv("VERCEL", raising=False)
+    monkeypatch.delenv("DSCOPS_API_PREFIX", raising=False)
+    assert _servers() is None
+    monkeypatch.setenv("VERCEL", "1")
+    assert _servers() == [{"url": "/api"}]
+    monkeypatch.setenv("DSCOPS_API_PREFIX", "/gateway")
+    assert _servers() == [{"url": "/gateway"}]
