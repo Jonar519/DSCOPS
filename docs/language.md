@@ -55,7 +55,7 @@ service api {
 | `replicas` | no | entero 1–1000 | `1` |
 | `env` | no | objeto de escalares o `secret(...)` | `{}` |
 | `expose` | no | `public`, `private`, `true`, `false` | `private` |
-| `user` | no | string no vacío | sin definir |
+| `user` | no | string no vacío | `10001:10001` en los destinos (SEC006 avisa) |
 | `resources` | no | objeto con `cpu` y/o `memory` | sin límites |
 | `command` | no | string no vacío | comando de la imagen |
 
@@ -153,18 +153,18 @@ anidamiento demasiado profundo. Un archivo con BOM UTF-8 se acepta.
 
 ## 7. Mapeo a artefactos
 
-| DSL | Compose | Kubernetes |
-|---|---|---|
-| `service` | servicio + `deploy.replicas` | Deployment |
-| `service` con `port` | `ports` o `expose` | Service + containerPort |
-| `service` con `expose: public` | publica el puerto | Ingress |
-| `database` | servicio + volumen + healthcheck | StatefulSet + PVC + Service |
-| `link` | `depends_on` | no aplica |
-| `replicas` | `deploy.replicas` | `spec.replicas` |
-| `env` literal | variable | `value` |
-| `secret("x")` | `${X}` | `secretKeyRef` |
-| `resources` | `deploy.resources.limits` | `resources.limits` |
-| `user` | `user` | `securityContext.runAsUser` |
+| DSL | Compose | Kubernetes | Terraform |
+|---|---|---|---|
+| `service` | servicio + `deploy.replicas` | Deployment | `docker_image` + `docker_container` (`count = replicas`) |
+| `service` con `port` | `ports` o `expose` | Service + containerPort | `ports` si es público |
+| `service` con `expose: public` | publica el puerto | Ingress | publica `port + índice` |
+| `database` | servicio + volumen + healthcheck | StatefulSet + PVC + Service | imagen + `docker_volume` + contenedor |
+| `link` | `depends_on` | no aplica | `depends_on` |
+| `env` literal | variable | `value` | `env = ["K=V"]` |
+| `secret("x")` | `${X}` | `secretKeyRef` | variable sensible `var.x` |
+| `resources.memory` | `deploy.resources.limits.memory` | `resources.limits.memory` | `memory` (MB) |
+| `resources.cpu` | `deploy.resources.limits.cpus` | `resources.limits.cpu` | `cpus` |
+| `user` | `user` | `securityContext.runAsUser` | `user` |
 
 ## 8. Secretos
 

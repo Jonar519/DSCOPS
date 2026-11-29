@@ -91,7 +91,7 @@ export function CompileDemo() {
     <Frame label="app.dscops">
       <div className="overflow-hidden rounded-lg">
       {/* Código fuente */}
-      <div className="h-[310px] overflow-hidden px-4 pb-3 pt-5">
+      <div className="h-77.5 overflow-hidden px-4 pb-3 pt-5">
         <Code source={typed} language="dscops" caret={step.kind === "typing"} />
       </div>
 
@@ -129,7 +129,7 @@ export function CompileDemo() {
       </ol>
 
       {/* Resultado */}
-      <div className="relative h-[250px] overflow-hidden">
+      <div className="relative h-62.5 overflow-hidden">
         <AnimatePresence mode="wait">
           {showOutput ? (
             <motion.div

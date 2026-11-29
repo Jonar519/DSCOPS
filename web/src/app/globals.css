@@ -81,6 +81,30 @@ body {
   outline-offset: 2px;
 }
 
+/* Barras de scroll de toda la página: finas y del color del plano, no el gris del sistema. */
+* {
+  scrollbar-width: thin;
+  scrollbar-color: var(--color-line) transparent;
+}
+html {
+  scrollbar-color: var(--color-line) var(--color-ink-deep);
+}
+/* Safari y navegadores sin scrollbar-color. */
+@supports not (scrollbar-color: auto) {
+  ::-webkit-scrollbar {
+    width: 10px;
+    height: 10px;
+  }
+  ::-webkit-scrollbar-track {
+    background: var(--color-ink-deep);
+  }
+  ::-webkit-scrollbar-thumb {
+    background: var(--color-line);
+    border: 2px solid var(--color-ink-deep);
+    border-radius: 999px;
+  }
+}
+
 /* Barras de scroll discretas en paneles de código. */
 .scroll-thin {
   scrollbar-width: thin;

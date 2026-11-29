@@ -175,6 +175,7 @@ El contenedor corre como UID 10001 y expone `/health` para el `HEALTHCHECK`.
 
 ## Integración
 
-No hay estado en el servidor: cada petición es independiente. Para producción,
-pon la API detrás de un proxy con TLS y limita el tamaño del cuerpo a nivel de
-proxy además del límite de Pydantic.
+Las rutas de compilación (`/v1/check`, `/v1/compile`) no guardan nada: cada petición es
+independiente. Las de proyectos guardan a través de `storage/` (memoria o PostgreSQL). Para
+producción, pon la API detrás de un proxy con TLS, limita el tamaño del cuerpo y aplica rate
+limiting a nivel de plataforma además del límite de Pydantic.

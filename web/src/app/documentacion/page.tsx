@@ -252,7 +252,7 @@ export default function LanguagePage() {
 
           <Block id="cli" title="Línea de comandos">
             <div className="overflow-x-auto rounded-lg border border-line bg-ink-deep/70">
-              <table className="w-full min-w-[34rem] text-left text-sm">
+              <table className="w-full min-w-136 text-left text-sm">
                 <tbody>
                   {CLI.map((c) => (
                     <tr key={c.cmd} className="border-b border-line-soft last:border-0">
@@ -352,7 +352,7 @@ function Table({
 }) {
   return (
     <div className="overflow-x-auto rounded-lg border border-line bg-ink-deep/70">
-      <table className="w-full min-w-[34rem] text-left text-sm">
+      <table className="w-full min-w-136 text-left text-sm">
         <thead className="border-b border-line text-pencil">
           <tr>
             {head.map((h) => (

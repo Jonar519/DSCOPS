@@ -80,7 +80,9 @@ Detalles y estructura en [`web/README.md`](web/README.md).
 - API FastAPI versionada con OpenAPI en `/docs`.
 - Playground web en Next.js (`web/`), desplegable en Vercel ([guía](docs/deploy.md)).
 - CLI Typer + Rich con salida estilo Rust.
-- 160+ pruebas, snapshots, cobertura > 80 %, Ruff, mypy estricto, pre-commit.
+- Más de 200 pruebas (unitarias, snapshots, integración y contrato de almacenamiento contra PostgreSQL real), cobertura > 90 %, Ruff, mypy estricto, pre-commit.
+- Proyectos y documentos con historial: en memoria, en el navegador o en PostgreSQL, sin cuentas.
+- Cada destino valida sus propias restricciones: un nombre que Kubernetes rechaza omite solo `k8s.yaml`.
 - Dockerfile non-root y CI que valida sus propios ejemplos y artefactos.
 
 ## Instalación
@@ -140,7 +142,10 @@ uv run dscops serve
 | GET | `/health` | — | `{status, version}` |
 | GET | `/v1/targets` | — | lista de backends y alias |
 | POST | `/v1/check` | `{source}` | `{ok, diagnostics[]}` |
-| POST | `/v1/compile` | `{source, targets[]}` | `{ok, diagnostics[], artifacts[], targets[]}` |
+| POST | `/v1/compile` | `{source, targets[], strict?}` | `{ok, diagnostics[], artifacts[], targets[], skipped[]}` |
+| GET | `/v1/workspace` | — | proyectos y documentos del dispositivo (cabecera `X-Workspace-Id`) |
+| * | `/v1/projects/...` | — | crear, renombrar y borrar proyectos y documentos; historial de versiones |
+| GET | `/v1/storage` | — | `{mode: memory | postgres | degraded, durable, pending}` |
 
 ```bash
 curl -s http://127.0.0.1:8000/v1/compile \
@@ -152,8 +157,11 @@ Reglas de la API:
 
 - Código inválido responde **200** con `ok: false` y diagnósticos.
 - Cuerpo inválido, campos extra o más de 100 000 caracteres responden **422**.
-- No hay estado ni escritura de archivos en el servidor.
-- `POST /compile` no genera artefactos si hay cualquier error.
+- La API no escribe archivos. Guarda proyectos solo a través de `storage/`: memoria por defecto,
+  PostgreSQL si defines `DATABASE_URL`.
+- `POST /compile` no genera nada si hay errores de sintaxis o semántica. Un problema propio de un
+  destino lo omite (`skipped`) y los demás se generan; con `strict: false` los errores de las reglas
+  de seguridad se informan sin bloquear.
 
 ## El lenguaje
 
@@ -243,7 +251,11 @@ Referencia detallada: [`docs/language.md`](docs/language.md).
 | `SEC009` | Recurso duplicado (semántica). | ERROR |
 | `SEC010` | `DEBUG: true` en un servicio público. | WARNING |
 
-Detalle de cada regla, ejemplos y mitigación: [`docs/rules.md`](docs/rules.md).
+Los errores de sintaxis y semántica detienen la compilación. Los errores de seguridad (`SEC001`,
+`SEC003`) también, salvo con `--no-strict`. Advertencias y avisos nunca bloquean.
+
+Detalle de cada regla, ejemplos y mitigación: [`docs/rules.md`](docs/rules.md) y la página
+`/documentacion` del frontend.
 
 ## Arquitectura
 
@@ -261,6 +273,7 @@ flowchart LR
   ART --> APP
   APP --> CLI["Typer CLI"]
   APP --> API["FastAPI"]
+  APP --> STORE["storage<br/>memoria / PostgreSQL"]
 ```
 
 Regla de dependencias:
@@ -289,7 +302,7 @@ Más detalle: [`docs/architecture.md`](docs/architecture.md).
 ## Cómo agregar un backend
 
 1. Crea `src/dscops/backends/mi_backend.py`.
-2. Implementa `name`, `description` y `generate(model) -> list[Artifact]`.
+2. Implementa `name`, `description`, `validate(model)` (restricciones propias del destino; `[]` si no hay) y `generate(model) -> list[Artifact]`.
 3. Genera YAML/JSON desde `dict`; usa Jinja2 solo para formatos de texto.
 4. Regístralo en `backends/__init__.py` y prueba su snapshot.
 5. El CLI y la API lo verán automáticamente con `dscops targets`.
@@ -310,6 +323,7 @@ El CI ejecuta además:
 - `kubeconform -strict` sobre el Kubernetes generado.
 - `docker build` de la API y un escaneo Trivy de la imagen.
 - Semgrep con las reglas OWASP Top 10, Bandit, pip-audit, gitleaks y Trivy sobre el repo.
+- Un servicio PostgreSQL para el contrato de almacenamiento, y el typecheck y build del frontend.
 - SonarQube, cuando existen los secrets `SONAR_TOKEN` y `SONAR_HOST_URL`.
 
 Pruebas incluidas:
@@ -414,8 +428,12 @@ dscops/
 - **Kubernetes** genera `Secret` por referencia, no los valores. Créalos con
   `kubectl create secret` antes de aplicar.
 - Fuera de alcance: autenticación de usuarios, microservicios, LSP completo y
-  optimizadores. Hay persistencia opcional de proyectos (memoria o PostgreSQL),
-  sin cuentas: ver [`docs/architecture.md`](docs/architecture.md#4b-almacenamiento-de-proyectos).
+  optimizadores. La persistencia de proyectos no usa cuentas: cada dispositivo tiene un id
+  aleatorio (ver [`docs/architecture.md`](docs/architecture.md#4b-almacenamiento-de-proyectos)).
+- Límites conocidos: no hay rate limiting propio (usa el de tu plataforma, p. ej. Vercel
+  Firewall); el historial no se copia en el navegador cuando no hay base de datos; el workflow de
+  GitHub Actions no depende del contenido del modelo.
+- Despliegue en Vercel (API y frontend como dos proyectos): [`docs/deploy.md`](docs/deploy.md).
 
 ## Definition of Done
 

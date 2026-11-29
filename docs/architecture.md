@@ -178,7 +178,7 @@ módulo y una entrada.
 
 - El parser no ejecuta nada.
 - El compilador no accede a red, base de datos ni secretos.
-- La API no guarda estado ni escribe archivos.
+- La API no escribe archivos. Guarda proyectos solo mediante `storage/`, aislados por workspace.
 - El CLI valida que la ruta del artefacto quede dentro de `--out`.
 - La imagen Docker corre como UID 10001.
 - Los ejemplos inseguros están separados y el CI no los trata como válidos.
@@ -213,3 +213,4 @@ módulo y una entrada.
   multiusuario real hace falta autenticación y propiedad de los datos.
 - El workflow de GitHub Actions no depende del modelo; hoy ningún dato lo puede romper.
 - Compose con réplicas > 1 publica un rango de puertos; requiere Compose v2.
+- No hay rate limiting en la aplicación: se delega en la plataforma de despliegue.

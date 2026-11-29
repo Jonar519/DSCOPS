@@ -240,7 +240,7 @@ export const TARGET_NOTES: { target: string; limits: string[] }[] = [
   {
     target: "GitHub Actions",
     limits: [
-      "Hoy el workflow no incorpora nombres ni secretos del modelo, así que ningún dato del archivo puede romperlo. Cuando use identificadores de trabajo (deben empezar por letra o '_' y contener solo letras, dígitos, '-' o '_') se añadirán aquí sus comprobaciones.",
+      "El workflow no incorpora nombres ni secretos del modelo, así que ningún dato del archivo puede romperlo y no tiene comprobaciones propias.",
     ],
   },
 ];
