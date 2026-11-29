@@ -24,6 +24,7 @@ dependencies = [
   "fastapi>=0.115,<1",
   "jinja2>=3.1,<4",
   "lark>=1.2,<2",
+  "psycopg[binary,pool]>=3.2,<4",
   "pydantic>=2.9,<3",
   "pyyaml>=6.0,<7",
   "rich>=13.9,<15",
@@ -60,9 +61,8 @@ where = ["src"]
 [tool.setuptools.package-data]
 dscops = [
   "frontend/grammar.lark",
-  "interfaces/api/static/*.html",
-  "interfaces/api/static/*.svg",
   "backends/templates/*.j2",
+  "storage/migrations/*.sql",
 ]
 
 [tool.pytest.ini_options]
