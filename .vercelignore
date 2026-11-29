@@ -1,5 +1,5 @@
-# El front (web/) se despliega como otro proyecto de Vercel; la API no lo necesita.
-web
+# Un solo proyecto de Vercel despliega web/ y la API: no se puede ignorar ninguno de los dos.
+# Solo se excluye lo que ninguno necesita.
 tests
 docs
 examples

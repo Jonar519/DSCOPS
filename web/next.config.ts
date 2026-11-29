@@ -1,22 +1,22 @@
 import type { NextConfig } from "next";
 
 /**
- * El navegador solo habla con Next.js. Next.js reenvía (rewrite) /api, /docs y
- * /openapi.json a la API de Python, así no hace falta CORS en FastAPI.
+ * Dónde está la API de Python:
  *
- * DSCOPS_API_URL se lee al compilar (los rewrites se fijan en el build):
- *   - local:   http://127.0.0.1:8000 (valor por defecto)
- *   - Vercel:  URL del proyecto de la API, p. ej. https://dscops-api.vercel.app
+ *  - Vercel con Services (un solo proyecto): no hay que configurar nada. vercel.json enruta
+ *    /api, /docs y /openapi.json al servicio de la API antes de llegar a Next.js, así que aquí
+ *    no se define ningún rewrite.
+ *  - Local: Next.js reenvía esas rutas a http://127.0.0.1:8000 (dscops serve).
+ *  - Dos proyectos separados (alternativa): define DSCOPS_API_URL con la URL de la API. Se lee al
+ *    compilar, porque los rewrites se fijan en el build.
  */
 const configured = process.env.DSCOPS_API_URL;
-
-if (process.env.VERCEL && !configured) {
-  throw new Error(
-    "Falta DSCOPS_API_URL. Defínela en Vercel → Settings → Environment Variables con la URL de la API.",
-  );
-}
-
-const API_URL = new URL(configured ?? "http://127.0.0.1:8000").origin;
+const onVercel = Boolean(process.env.VERCEL);
+const apiOrigin = configured
+  ? new URL(configured).origin
+  : onVercel
+    ? null
+    : "http://127.0.0.1:8000";
 
 const SECURITY_HEADERS = [
   { key: "X-Content-Type-Options", value: "nosniff" },
@@ -37,12 +37,13 @@ const nextConfig: NextConfig = {
     return [{ source: "/lenguaje", destination: "/documentacion", permanent: true }];
   },
   async rewrites() {
+    if (!apiOrigin) return [];
     return [
       // /api/v1/check  ->  <API>/v1/check
-      { source: "/api/:path*", destination: `${API_URL}/:path*` },
+      { source: "/api/:path*", destination: `${apiOrigin}/:path*` },
       // Swagger UI de FastAPI y el esquema que carga.
-      { source: "/docs", destination: `${API_URL}/docs` },
-      { source: "/openapi.json", destination: `${API_URL}/openapi.json` },
+      { source: "/docs", destination: `${apiOrigin}/docs` },
+      { source: "/openapi.json", destination: `${apiOrigin}/openapi.json` },
     ];
   },
 };

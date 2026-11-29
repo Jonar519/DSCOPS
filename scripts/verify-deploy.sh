@@ -1,17 +1,18 @@
 #!/usr/bin/env bash
 # Comprueba un despliegue de DSCOPS en Vercel.
-#   scripts/verify-deploy.sh https://dscops-api.vercel.app https://dscops-web.vercel.app
+#   Un solo proyecto (Vercel Services):  scripts/verify-deploy.sh https://dscops.vercel.app
+#   Dos proyectos separados:             scripts/verify-deploy.sh <url-web> <url-api>
 set -euo pipefail
 
-API="${1:?uso: $0 <url-api> <url-web>}"
-WEB="${2:?uso: $0 <url-api> <url-web>}"
-API="${API%/}"
+WEB="${1:?uso: $0 <url> [<url-api>]}"
 WEB="${WEB%/}"
+API="${2:-$WEB/api}"   # sin segundo argumento, la API cuelga de /api del mismo dominio
+API="${API%/}"
 
 fail() { echo "FALLO: $1" >&2; exit 1; }
 ok() { echo "ok     $1"; }
 
-body="$(curl -fsS --max-time 30 "$API/health")" || fail "la API no responde en $API/health (¿está desactivada la protección de despliegues?)"
+body="$(curl -fsS --max-time 30 "$API/health")" || fail "la API no responde en $API/health (¿protección de despliegues activa o servicio api sin desplegar?)"
 echo "$body" | grep -q '"status":"ok"' || fail "respuesta inesperada de la API: $body"
 ok "API: $body"
 
