@@ -1,1 +1,1 @@
-"""REST API and web playground."""
+"""REST API."""

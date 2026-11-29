@@ -10,7 +10,6 @@ uvicorn dscops.interfaces.api.app:app --reload
 
 - OpenAPI/Swagger: <http://127.0.0.1:8000/docs>
 - ReDoc: <http://127.0.0.1:8000/redoc>
-- Playground: <http://127.0.0.1:8000/playground>
 - Health: <http://127.0.0.1:8000/health>
 
 ## Endpoints
@@ -137,15 +136,8 @@ servidor ignore silenciosamente.
 
 ## Playground
 
-`/playground` es HTML/CSS/JS sin dependencias externas. Llama a los mismos
-endpoints y permite:
-
-- editar el DSL con numeración de líneas;
-- cargar un ejemplo seguro o uno inseguro;
-- validar y compilar;
-- seleccionar targets;
-- ver diagnósticos y saltar a la línea;
-- copiar o descargar cada artefacto.
+La API no sirve HTML. El playground vive en [`web/`](../web/README.md) (Next.js) y
+llama a estos mismos endpoints a través de un rewrite `/api/*`.
 
 ## Docker
 

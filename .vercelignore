@@ -1,0 +1,13 @@
+# El front (web/) se despliega como otro proyecto de Vercel; la API no lo necesita.
+web
+tests
+docs
+examples
+out
+dist
+.venv
+.github
+.mypy_cache
+.ruff_cache
+.pytest_cache
+.coverage
