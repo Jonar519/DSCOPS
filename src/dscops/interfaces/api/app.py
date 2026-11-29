@@ -44,19 +44,20 @@ Los errores de formato de la petición devuelven HTTP 422.
 """.strip()
 
 
-def _servers() -> list[dict[str, str]] | None:
-    """Public prefix under which the API is reachable, so Swagger's "Try it out" hits the right URL.
+def _root_path() -> str:
+    """Public prefix under which the API is reachable ("" when it is served at the root).
 
-    On Vercel the API lives under ``/api`` of the shared domain (the prefix is stripped before
-    FastAPI sees the request). Elsewhere set ``DSCOPS_API_PREFIX`` if a proxy adds one.
+    On Vercel the API lives under ``/api`` of the shared domain and the service receives the
+    original path (``/api/health``). Starlette strips ``root_path`` when a path starts with it,
+    so ``/api/health`` and ``/health`` both work; it also makes Swagger call the public URL.
+    Set ``DSCOPS_API_PREFIX`` if another proxy adds a prefix.
     """
 
-    prefix = os.environ.get("DSCOPS_API_PREFIX") or ("/api" if os.environ.get("VERCEL") else "")
-    return [{"url": prefix}] if prefix else None
+    return os.environ.get("DSCOPS_API_PREFIX") or ("/api" if os.environ.get("VERCEL") else "")
 
 
 app = FastAPI(
-    servers=_servers(),
+    root_path=_root_path(),
     title="DSCOPS API",
     version=__version__,
     description=_API_DESCRIPTION,

@@ -23,13 +23,14 @@ Reglas de Vercel Services que se respetan:
   cuatro `rewrites`, y el catch-all `/(.*)` → `web` va **el último**.
 - En modo `services` no son válidos `functions`, `framework` ni los comandos de build a nivel
   superior: cada servicio los detecta solo.
-- Un servicio recibe la **ruta original**. La API no tiene prefijo `/api`, así que su bloque
-  `routes` la quita (`/api/v1/check` llega como `/v1/check`).
+- Un servicio recibe la **ruta original** (`/api/v1/check`, no `/v1/check`). En Vercel la API fija
+  `root_path="/api"` (se activa con la variable `VERCEL`, o con `DSCOPS_API_PREFIX`), y Starlette
+  acepta la ruta con y sin prefijo. No se usa la transformación `request.path` de Vercel: se probó
+  en un despliegue real y no se aplicó.
 - `root` es relativo a `vercel.json`. Los nombres de servicio solo llevan minúsculas, `-` y `_`.
 - No hay *middleware* ni *Edge runtime* dentro de un servicio (el proyecto no usa ninguno).
 - `.vercelignore` no puede ocultar `web/` ni `src/`: ambos servicios se construyen del mismo repo.
-- Swagger (`/docs`) usa como servidor `/api` cuando detecta Vercel (`DSCOPS_API_PREFIX` lo fuerza en
-  otros entornos), para que «Try it out» llame a la URL pública correcta.
+- Con `root_path`, Swagger (`/docs`) llama a `/api/...`, la URL pública correcta.
 
 `tests/unit/test_deploy_config.py` comprueba estas reglas en cada ejecución de pytest.
 

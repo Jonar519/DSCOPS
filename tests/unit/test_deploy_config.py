@@ -58,14 +58,9 @@ def test_services_are_public_only_through_rewrites() -> None:
     assert rewrites[-1] == {"source": "/(.*)", "destination": {"service": "web"}}
 
 
-def test_api_prefix_is_stripped_before_fastapi_routes_it() -> None:
-    routes = CONFIG["services"]["api"]["routes"]
-    assert routes == [
-        {
-            "src": "/api/(.*)",
-            "transforms": [{"type": "request.path", "op": "set", "args": "/$1"}],
-        }
-    ]
+def test_prefix_is_handled_by_fastapi_not_by_a_vercel_transform() -> None:
+    # The service receives /api/...; FastAPI's root_path accepts it (see test_api).
+    assert "routes" not in CONFIG["services"]["api"]
 
 
 @pytest.mark.parametrize("path", ["/docs", "/openapi.json", "/api/(.*)"])

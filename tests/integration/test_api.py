@@ -159,13 +159,24 @@ def test_compile_reports_skipped_target_and_honours_strict(client: TestClient) -
     assert relaxed["ok"] is True
 
 
-def test_openapi_servers_follow_the_public_prefix(monkeypatch: pytest.MonkeyPatch) -> None:
-    from dscops.interfaces.api.app import _servers
+def test_root_path_follows_the_environment(monkeypatch: pytest.MonkeyPatch) -> None:
+    from dscops.interfaces.api.app import _root_path
 
     monkeypatch.delenv("VERCEL", raising=False)
     monkeypatch.delenv("DSCOPS_API_PREFIX", raising=False)
-    assert _servers() is None
+    assert _root_path() == ""
     monkeypatch.setenv("VERCEL", "1")
-    assert _servers() == [{"url": "/api"}]
+    assert _root_path() == "/api"
     monkeypatch.setenv("DSCOPS_API_PREFIX", "/gateway")
-    assert _servers() == [{"url": "/gateway"}]
+    assert _root_path() == "/gateway"
+
+
+def test_api_answers_with_and_without_the_public_prefix(
+    client: TestClient, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    # Vercel Services forwards the original path (/api/health), not the stripped one.
+    monkeypatch.setattr(app, "root_path", "/api")
+    assert client.get("/api/health").json()["status"] == "ok"
+    assert client.get("/health").json()["status"] == "ok"
+    assert client.get("/docs").status_code == 200
+    assert client.get("/openapi.json").json()["servers"] == [{"url": "/api"}]
