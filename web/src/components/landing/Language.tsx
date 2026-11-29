@@ -47,7 +47,7 @@ export function Language() {
         {CONSTRUCTS.map((c) => (
           <article key={c.name} className="flex flex-col rounded-lg border border-line bg-ink-deep/70">
             <div className="border-b border-line-soft p-5">
-              <h3 className="font-mono text-lg text-amber">{c.name}</h3>
+              <h3 className="font-mono text-lg text-brand">{c.name}</h3>
               <p className="mt-2 text-[15px] leading-relaxed text-pencil">{c.text}</p>
             </div>
             <div className="flex-1 p-5">

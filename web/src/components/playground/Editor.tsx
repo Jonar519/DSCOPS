@@ -185,7 +185,7 @@ export function Editor({ value, onChange, diagnostics, focus }: EditorProps) {
           autoCorrect="off"
           aria-label="Código DSCOPS"
           wrap="off"
-          className="scroll-thin absolute inset-0 h-full w-full resize-none overflow-auto whitespace-pre bg-transparent text-transparent caret-amber outline-none selection:bg-amber/30"
+          className="scroll-thin absolute inset-0 h-full w-full resize-none overflow-auto whitespace-pre bg-transparent text-transparent caret-brand outline-none selection:bg-brand/30"
           style={{ padding: `${PAD_Y}px ${PAD_X}px`, lineHeight: `${LINE_HEIGHT}px`, tabSize: 2 }}
         />
       </div>

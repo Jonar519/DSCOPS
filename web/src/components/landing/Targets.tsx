@@ -32,7 +32,7 @@ export function Targets() {
         ))}
       </ul>
 
-      <div className="mt-16 flex flex-col items-start justify-between gap-6 rounded-lg border border-amber/30 bg-amber/[0.06] p-8 sm:flex-row sm:items-center">
+      <div className="mt-16 flex flex-col items-start justify-between gap-6 rounded-lg border border-brand/30 bg-brand/[0.06] p-8 sm:flex-row sm:items-center">
         <div>
           <h3 className="text-2xl font-semibold tracking-tight">Pruébalo con tu propia infraestructura</h3>
           <p className="mt-2 text-pencil">El playground usa la misma API que el CLI. No guarda nada.</p>

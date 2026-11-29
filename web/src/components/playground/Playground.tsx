@@ -139,7 +139,7 @@ export function Playground() {
                   type="checkbox"
                   checked={compiler.strict}
                   onChange={(e) => compiler.setStrict(e.target.checked)}
-                  className="size-3.5 accent-amber"
+                  className="size-3.5 accent-brand"
                 />
                 Bloquear por errores de seguridad
               </label>
@@ -280,7 +280,7 @@ function OfflineNotice() {
       <p className="px-5 py-2.5 text-sm text-paper">
         <IconAlert size={14} className="mr-2 inline text-fail" />
         No hay conexión con la API de DSCOPS. Recarga la página en unos segundos. En local, arráncala con{" "}
-        <code className="rounded bg-ink-deep px-1.5 py-0.5 font-mono text-[13px] text-amber">uv run dscops serve</code>.
+        <code className="rounded bg-ink-deep px-1.5 py-0.5 font-mono text-[13px] text-brand">uv run dscops serve</code>.
       </p>
     </motion.div>
   );
@@ -325,7 +325,7 @@ function Verdict({ compiler }: { compiler: Compiler }) {
   }
 
   const ICON = {
-    busy: <span className="size-4 animate-spin rounded-full border-2 border-line border-t-amber" />,
+    busy: <span className="size-4 animate-spin rounded-full border-2 border-line border-t-brand" />,
     ok: <IconCheck size={16} strokeWidth={3} className="text-pass" />,
     warn: <IconAlert size={16} className="text-amber" />,
     error: <IconError size={16} className="text-fail" />,

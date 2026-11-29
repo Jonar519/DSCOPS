@@ -3,7 +3,7 @@ import type { StorageInfo } from "@/lib/types";
 
 const TEXT = {
   memory: {
-    dot: "bg-amber",
+    dot: "bg-sky",
     label: "Este navegador",
     help: "Tus documentos se guardan en este navegador y la API los mantiene en memoria. Si la API se reinicia, se restauran desde aquí. Otro navegador o equipo no los verá; con DATABASE_URL se guardan en PostgreSQL.",
   },
@@ -32,7 +32,7 @@ export function StorageBadge({ storage, onSync }: { storage: StorageInfo; onSync
         <button
           type="button"
           onClick={onSync}
-          className="rounded border border-line px-1.5 py-0.5 text-[11px] text-paper hover:border-amber hover:text-amber"
+          className="rounded border border-line px-1.5 py-0.5 text-[11px] text-paper hover:border-brand hover:text-brand"
         >
           Sincronizar
         </button>

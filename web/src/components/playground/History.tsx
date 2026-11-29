@@ -73,7 +73,7 @@ export function History({ disabled, load, restore }: HistoryProps) {
                           void restore(v.id);
                           setOpen(false);
                         }}
-                        className="shrink-0 rounded border border-line px-2 py-1 text-xs hover:border-amber hover:text-amber"
+                        className="shrink-0 rounded border border-line px-2 py-1 text-xs hover:border-brand hover:text-brand"
                       >
                         Restaurar
                       </button>

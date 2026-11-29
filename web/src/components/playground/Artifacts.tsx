@@ -66,7 +66,7 @@ export function Artifacts({ artifacts, compiledOk, compiling }: ArtifactsProps) 
       <div className="grid h-full min-h-50 place-items-center p-6 text-center">
         {compiling ? (
           <p className="flex items-center gap-2 text-sm text-pencil">
-            <span className="size-3 animate-spin rounded-full border-2 border-line border-t-amber" />
+            <span className="size-3 animate-spin rounded-full border-2 border-line border-t-brand" />
             Generando archivos…
           </p>
         ) : compiledOk === false ? (
@@ -108,7 +108,7 @@ export function Artifacts({ artifacts, compiledOk, compiling }: ArtifactsProps) 
               {i === active && (
                 <motion.span
                   layoutId="artifact-tab"
-                  className="absolute inset-x-2 bottom-0 h-0.5 rounded-full bg-amber"
+                  className="absolute inset-x-2 bottom-0 h-0.5 rounded-full bg-brand"
                   transition={{ type: "spring", stiffness: 500, damping: 38 }}
                 />
               )}

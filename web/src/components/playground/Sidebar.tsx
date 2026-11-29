@@ -1,7 +1,8 @@
 "use client";
 
 /** Árbol de proyectos (carpetas) y documentos del workspace. */
-import { useState } from "react";
+import { useEffect, useState } from "react";
+import { getWorkspaceId } from "@/lib/workspace-id";
 import type { WorkspaceApi } from "@/hooks/useWorkspace";
 import type { ProjectTree } from "@/lib/types";
 import { IconAlert, IconChevron, IconFile, IconFolder, IconPencil, IconPlus, IconTrash, IconX } from "../ui/Icons";
@@ -20,6 +21,10 @@ export function Sidebar({ workspace: ws }: { workspace: WorkspaceApi }) {
   const limits = tree?.limits;
   const atProjectLimit = !!tree && !!limits && tree.projects.length >= limits.projects;
   const done = () => setEditing(null);
+
+  // Se lee tras montar: en el servidor no hay localStorage y el id sería distinto.
+  const [device, setDevice] = useState("");
+  useEffect(() => setDevice(getWorkspaceId().slice(0, 6)), []);
 
   const toggle = (id: string) =>
     setCollapsed((list) => (list.includes(id) ? list.filter((x) => x !== id) : [...list, id]));
@@ -49,7 +54,7 @@ export function Sidebar({ workspace: ws }: { workspace: WorkspaceApi }) {
           <>
             {editing?.kind === "new-project" && (
               <Row indent={0}>
-                <IconFolder size={14} className="shrink-0 text-amber" />
+                <IconFolder size={14} className="shrink-0 text-brand" />
                 <InlineName
                   placeholder="Nombre del proyecto"
                   onCommit={(name) => {
@@ -79,10 +84,16 @@ export function Sidebar({ workspace: ws }: { workspace: WorkspaceApi }) {
       </div>
 
       {tree && limits && (
-        <p className="border-t border-line-soft px-3 py-2 text-[11px] text-pencil/80">
-          {tree.projects.length}/{limits.projects} proyectos · hasta {limits.documents_per_project} documentos
-          cada uno
-        </p>
+        <div className="space-y-0.5 border-t border-line-soft px-3 py-2 text-[11px] text-pencil/80">
+          <p>
+            {tree.projects.length}/{limits.projects} proyectos · hasta {limits.documents_per_project} documentos cada uno
+          </p>
+          <p
+            title="No hay cuentas: tus proyectos están ligados a este navegador. Otro navegador o equipo tiene su propio perfil y no ve estos proyectos."
+          >
+            Perfil de este dispositivo{device && <> · <span className="font-mono">#{device}</span></>}
+          </p>
+        </div>
       )}
 
       {ws.error && (
@@ -133,7 +144,7 @@ function ProjectNode({
         >
           <IconChevron size={13} className={`transition-transform ${open ? "" : "-rotate-90"}`} />
         </button>
-        <IconFolder size={14} className="shrink-0 text-amber" />
+        <IconFolder size={14} className="shrink-0 text-brand" />
         {renaming ? (
           <InlineName
             initial={project.name}
@@ -184,7 +195,7 @@ function ProjectNode({
             const renamingDoc = editing?.kind === "rename-document" && editing.id === doc.id;
             return (
               <Row key={doc.id} indent={1} group active={isActive}>
-                <IconFile size={13} className={`shrink-0 ${isActive ? "text-amber" : "text-pencil"}`} />
+                <IconFile size={13} className={`shrink-0 ${isActive ? "text-brand" : "text-pencil"}`} />
                 {renamingDoc ? (
                   <InlineName
                     initial={doc.name}
@@ -265,7 +276,7 @@ function Row({
     <div
       className={`${group ? "group" : ""} flex items-center gap-1.5 rounded-md py-1 pr-1.5 ${
         indent ? "ml-4 pl-3" : "pl-1.5"
-      } ${active ? "bg-ink-soft text-paper shadow-[inset_2px_0_0_var(--color-amber)]" : "text-pencil hover:bg-ink-soft/60 hover:text-paper"}`}
+      } ${active ? "bg-ink-soft text-paper shadow-[inset_2px_0_0_var(--color-brand)]" : "text-pencil hover:bg-ink-soft/60 hover:text-paper"}`}
     >
       {children}
     </div>
@@ -348,7 +359,7 @@ function InlineName({
           onCancel();
         }
       }}
-      className="min-w-0 flex-1 rounded border border-amber/60 bg-ink px-1.5 py-0.5 text-sm text-paper outline-none placeholder:text-pencil/60"
+      className="min-w-0 flex-1 rounded border border-brand/60 bg-ink px-1.5 py-0.5 text-sm text-paper outline-none placeholder:text-pencil/60"
     />
   );
 }

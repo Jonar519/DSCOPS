@@ -56,12 +56,12 @@ export function TargetPicker({
             whileTap={{ scale: 0.95 }}
             title={`${t.description}${t.aliases.length ? ` (alias: ${t.aliases.join(", ")})` : ""}`}
             className={`inline-flex items-center gap-1.5 rounded-md border px-2.5 py-1.5 text-xs transition-colors ${
-              on ? "border-amber/60 bg-amber/10 text-paper" : "border-line text-pencil hover:border-pencil hover:text-paper"
+              on ? "border-brand/60 bg-brand/10 text-paper" : "border-line text-pencil hover:border-pencil hover:text-paper"
             }`}
           >
             <span
               className={`grid size-3.5 place-items-center rounded-sm border transition-colors ${
-                on ? "border-amber bg-amber text-ink-deep" : "border-pencil/50"
+                on ? "border-brand bg-brand text-ink-deep" : "border-pencil/50"
               }`}
             >
               {on && <IconCheck size={10} strokeWidth={3.5} />}

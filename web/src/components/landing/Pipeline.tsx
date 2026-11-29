@@ -46,7 +46,7 @@ export function Pipeline() {
         {/* Línea que une las fases: se dibuja una vez al entrar en pantalla. */}
         <motion.span
           aria-hidden="true"
-          className="absolute left-[15px] top-4 hidden h-px origin-left bg-amber/60 md:right-[calc(25%-15px)] md:block"
+          className="absolute left-[15px] top-4 hidden h-px origin-left bg-brand/60 md:right-[calc(25%-15px)] md:block"
           initial={{ scaleX: 0 }}
           whileInView={{ scaleX: 1 }}
           viewport={{ once: true, amount: 0.6 }}
@@ -61,12 +61,12 @@ export function Pipeline() {
             viewport={{ once: true, amount: 0.6 }}
             transition={{ duration: 0.4, delay: 0.15 + i * 0.22 }}
           >
-            <span className="relative z-10 grid size-8 place-items-center rounded-full border border-amber/70 bg-ink font-mono text-sm text-amber">
+            <span className="relative z-10 grid size-8 place-items-center rounded-full border border-brand/70 bg-ink font-mono text-sm text-brand">
               {i + 1}
             </span>
             <h3 className="mt-5 text-xl font-semibold">{stage.name}</h3>
             <p className="mt-1 font-mono text-[13px] text-pencil">
-              {stage.input} <span className="text-amber">→</span> {stage.output}
+              {stage.input} <span className="text-brand">→</span> {stage.output}
             </p>
             <p className="mt-3 text-[15px] leading-relaxed text-pencil">{stage.text}</p>
             <p className="mt-3 font-mono text-xs text-pencil/60">src/dscops/{stage.folder}</p>

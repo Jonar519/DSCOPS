@@ -83,13 +83,18 @@ Si quieres saber qué pasa al pulsar "Compilar", empieza por `hooks/useCompiler.
 
 ## Diseño
 
-Estilo "plano técnico": fondo azul con retícula y marcas de registro en las
-esquinas de los paneles (`components/ui/Frame.tsx`). Tipografía IBM Plex Sans y
-IBM Plex Mono. Los colores tienen nombres por su función en `globals.css`:
+Estilo "plano verificado": fondo azul de plano con retícula y marcas de registro en las
+esquinas de los paneles (`components/ui/Frame.tsx`). Tipografía IBM Plex Sans y IBM Plex Mono.
+Cada color tiene **un solo significado** (definidos en `globals.css`):
 
-| Token | Uso |
+| Token | Significado |
 |---|---|
-| `ink` | fondo |
+| `ink` | fondo azul noche: confianza y rigor |
 | `paper` / `pencil` | texto principal / secundario |
-| `amber` | acción principal y advertencias |
-| `fail` / `pass` / `sky` | errores / correcto / avisos |
+| `brand` (= `pass`) | verde sello: «verificado», la acción principal, lo seleccionado |
+| `amber` | advertencia, nunca una acción |
+| `fail` | error: bloquea |
+| `sky` | información y progreso |
+| `code-*` | resaltado de código (palabras clave, textos, números, `secret(...)` en violeta) |
+
+Regla: si añades un color, que signifique una cosa. No uses `amber` ni `fail` para decorar.

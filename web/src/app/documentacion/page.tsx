@@ -58,7 +58,7 @@ export default function LanguagePage() {
             <ul className="space-y-1.5 border-l border-line-soft">
               {TOC.map(([id, label]) => (
                 <li key={id}>
-                  <a href={`#${id}`} className="-ml-px block border-l border-transparent pl-3 text-pencil hover:border-amber hover:text-paper">
+                  <a href={`#${id}`} className="-ml-px block border-l border-transparent pl-3 text-pencil hover:border-brand hover:text-paper">
                     {label}
                   </a>
                 </li>
@@ -69,7 +69,7 @@ export default function LanguagePage() {
 
         <article className="min-w-0 space-y-16">
           <header>
-            <p className="font-mono text-sm text-amber">referencia</p>
+            <p className="font-mono text-sm text-brand">referencia</p>
             <h1 className="mt-2 text-4xl font-semibold tracking-[-0.03em] sm:text-5xl">Documentación</h1>
             <p className="mt-4 max-w-2xl text-lg leading-relaxed text-pencil">
               Cómo usar DSCOPS, qué acepta el lenguaje, qué comprueba cada regla y qué se genera en cada destino.
@@ -91,7 +91,7 @@ export default function LanguagePage() {
           </Block>
 
           <Block id="principios" title="Principios">
-            <ul className="list-disc space-y-2 pl-5 text-pencil marker:text-amber">
+            <ul className="list-disc space-y-2 pl-5 text-pencil marker:text-brand">
               <li><b className="text-paper">Describe, no programa.</b> No hay condicionales, bucles, funciones ni aritmética. Un archivo se lee de arriba abajo y su orden no importa.</li>
               <li><b className="text-paper">Un modelo, varios destinos.</b> El archivo se traduce a un modelo neutral y de ahí a Compose, Kubernetes, GitHub Actions y Terraform.</li>
               <li><b className="text-paper">Seguro por defecto, sin bloquear de más.</b> Los errores de sintaxis y semántica detienen todo (no hay modelo válido). Los problemas propios de un destino omiten solo ese destino. Los errores de seguridad bloquean salvo que desactives el modo estricto.</li>
@@ -145,7 +145,7 @@ export default function LanguagePage() {
                 source={`env: { DB_URL: secret("db_url"), DEBUG: false, WORKERS: 4 }\nresources: { cpu: "500m", memory: "512Mi" }`}
               />
             </Frame>
-            <ul className="list-disc space-y-2 pl-5 text-pencil marker:text-amber">
+            <ul className="list-disc space-y-2 pl-5 text-pencil marker:text-brand">
               <li>Los escalares de <code className="font-mono text-paper">env</code> pasan a texto (<code className="font-mono text-paper">false</code> → <code className="font-mono text-paper">&quot;false&quot;</code>).</li>
               <li><code className="font-mono text-paper">secret(&quot;nombre&quot;)</code> pasa a una variable de Compose o Terraform y a un Secret de Kubernetes. Es la única función que existe.</li>
               <li>CPU en milicores (<code className="font-mono text-paper">500m</code>) o decimal (<code className="font-mono text-paper">0.5</code>); memoria con sufijo (<code className="font-mono text-paper">512Mi</code>) o número.</li>
@@ -174,7 +174,7 @@ export default function LanguagePage() {
                 const rule = RULES.find((r) => r.code === detail.code);
                 if (!rule) return null;
                 return (
-                  <section key={detail.code} id={detail.code.toLowerCase()} className="scroll-mt-24 rounded-lg border border-line bg-ink-deep/70 p-5 target:border-amber">
+                  <section key={detail.code} id={detail.code.toLowerCase()} className="scroll-mt-24 rounded-lg border border-line bg-ink-deep/70 p-5 target:border-brand">
                     <div className="flex flex-wrap items-center gap-3">
                       <span className="font-mono text-sm text-paper">{detail.code}</span>
                       <SeverityBadge severity={rule.severity} />
@@ -206,7 +206,7 @@ export default function LanguagePage() {
           </Block>
 
           <Block id="bloqueo" title="Qué bloquea la compilación">
-            <ul className="list-disc space-y-2 pl-5 text-pencil marker:text-amber">
+            <ul className="list-disc space-y-2 pl-5 text-pencil marker:text-brand">
               <li><b className="text-paper">Sintaxis, semántica y petición:</b> siempre bloquean todos los destinos, porque no hay un modelo válido del que generar.</li>
               <li><b className="text-paper">Errores de reglas de seguridad</b> (SEC001, SEC003): bloquean por defecto. Con <code className="font-mono text-paper">strict: false</code> (casilla del playground, <code className="font-mono text-paper">--no-strict</code> en el CLI) se informan y se genera igualmente. Es una decisión consciente de quien compila.</li>
               <li><b className="text-paper">Problemas de un destino:</b> omiten solo ese destino. Los demás se generan y la respuesta lista cuál se omitió y por qué.</li>
@@ -240,7 +240,7 @@ export default function LanguagePage() {
               {TARGET_NOTES.map((note) => (
                 <section key={note.target} className="rounded-lg border border-line bg-ink-deep/70 p-5">
                   <h3 className="font-semibold">{note.target}</h3>
-                  <ul className="mt-2 list-disc space-y-2 pl-5 text-sm text-pencil marker:text-amber">
+                  <ul className="mt-2 list-disc space-y-2 pl-5 text-sm text-pencil marker:text-brand">
                     {note.limits.map((l) => (
                       <li key={l}>{l}</li>
                     ))}
@@ -263,7 +263,7 @@ export default function LanguagePage() {
                 </tbody>
               </table>
             </div>
-            <ul className="list-disc space-y-1 pl-5 text-sm text-pencil marker:text-amber">
+            <ul className="list-disc space-y-1 pl-5 text-sm text-pencil marker:text-brand">
               {CLI_EXIT.map((e) => (
                 <li key={e}>{e}</li>
               ))}
@@ -362,7 +362,7 @@ function Table({
         </thead>
         <tbody>
           {rows.map((row) => (
-            <tr key={row.join("|")} id={rowId?.(row)} className="scroll-mt-24 border-b border-line-soft target:bg-amber/10 last:border-0">
+            <tr key={row.join("|")} id={rowId?.(row)} className="scroll-mt-24 border-b border-line-soft target:bg-brand/10 last:border-0">
               {row.map((cell, i) => (
                 <td key={i} className={`px-4 py-2.5 align-top ${i === mono ? "font-mono text-paper" : "text-pencil"}`}>
                   {cell}

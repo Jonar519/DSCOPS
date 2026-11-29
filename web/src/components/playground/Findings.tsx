@@ -155,7 +155,7 @@ function FindingCard({
 
           {d.hint && (
             <p className="mt-2 text-[13px] leading-snug text-pencil">
-              <span className="text-amber">Cómo arreglarlo: </span>
+              <span className="text-brand">Cómo arreglarlo: </span>
               {d.hint}
             </p>
           )}
