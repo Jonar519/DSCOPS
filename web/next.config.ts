@@ -1,19 +1,40 @@
 import type { NextConfig } from "next";
 
 /**
- * El frontend no habla directamente con FastAPI desde el navegador.
- * Next.js reenvía (rewrite) las rutas de abajo a la API de Python, así:
- *   - no hace falta configurar CORS en FastAPI;
- *   - el navegador solo conoce una URL (la de Next.js).
+ * El navegador solo habla con Next.js. Next.js reenvía (rewrite) /api, /docs y
+ * /openapi.json a la API de Python, así no hace falta CORS en FastAPI.
  *
- * Cambia la URL de la API con la variable de entorno DSCOPS_API_URL.
+ * DSCOPS_API_URL se lee al compilar (los rewrites se fijan en el build):
+ *   - local:   http://127.0.0.1:8000 (valor por defecto)
+ *   - Vercel:  URL del proyecto de la API, p. ej. https://dscops-api.vercel.app
  */
-const API_URL = process.env.DSCOPS_API_URL ?? "http://127.0.0.1:8000";
+const configured = process.env.DSCOPS_API_URL;
+
+if (process.env.VERCEL && !configured) {
+  throw new Error(
+    "Falta DSCOPS_API_URL. Defínela en Vercel → Settings → Environment Variables con la URL de la API.",
+  );
+}
+
+const API_URL = new URL(configured ?? "http://127.0.0.1:8000").origin;
+
+const SECURITY_HEADERS = [
+  { key: "X-Content-Type-Options", value: "nosniff" },
+  { key: "X-Frame-Options", value: "DENY" },
+  { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
+  { key: "Permissions-Policy", value: "camera=(), microphone=(), geolocation=()" },
+  // shortcut: CSP completa necesita nonces de Next; hoy solo bloqueamos el embebido.
+  { key: "Content-Security-Policy", value: "frame-ancestors 'none'" },
+];
 
 const nextConfig: NextConfig = {
+  poweredByHeader: false,
+  async headers() {
+    return [{ source: "/:path*", headers: SECURITY_HEADERS }];
+  },
   async rewrites() {
     return [
-      // /api/v1/check  ->  http://127.0.0.1:8000/v1/check
+      // /api/v1/check  ->  <API>/v1/check
       { source: "/api/:path*", destination: `${API_URL}/:path*` },
       // Swagger UI de FastAPI y el esquema que carga.
       { source: "/docs", destination: `${API_URL}/docs` },

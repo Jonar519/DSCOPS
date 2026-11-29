@@ -7,31 +7,40 @@
 import type { CheckResponse, CompileResponse, Health, Target } from "./types";
 
 const BASE = "/api";
+// Margen para el arranque en frío de una función serverless.
+const TIMEOUT_MS = 20_000;
 
 async function request<T>(path: string, init?: RequestInit): Promise<T> {
   let response: Response;
   try {
     response = await fetch(BASE + path, {
       ...init,
+      signal: AbortSignal.timeout(TIMEOUT_MS),
       headers: { "Content-Type": "application/json", ...init?.headers },
     });
-  } catch {
-    throw new Error("No hay conexión con la API. Arráncala con «dscops serve».");
+  } catch (e) {
+    if (e instanceof DOMException && e.name === "TimeoutError") {
+      throw new Error("La API tardó demasiado en responder. Inténtalo de nuevo.");
+    }
+    throw new Error("No hay conexión con la API de DSCOPS.");
   }
 
   let data: unknown;
   try {
     data = await response.json();
   } catch {
-    // Next.js responde 500 sin JSON cuando no puede llegar a FastAPI.
-    throw new Error(
-      `La API no respondió con JSON (HTTP ${response.status}). Comprueba que «dscops serve» esté corriendo.`,
-    );
+    // Next.js responde 5xx sin JSON cuando no puede llegar a FastAPI.
+    throw new Error(`La API no respondió correctamente (HTTP ${response.status}).`);
   }
 
   if (!response.ok) {
+    // FastAPI: `detail` es un texto o, en un 422, una lista de {msg}.
     const detail = (data as { detail?: unknown }).detail;
-    const text = typeof detail === "string" ? detail : JSON.stringify(detail);
+    const text = Array.isArray(detail)
+      ? detail.map((d: { msg?: string }) => d.msg ?? "dato inválido").join("; ")
+      : typeof detail === "string"
+        ? detail
+        : "petición rechazada";
     throw new Error(`HTTP ${response.status}: ${text}`);
   }
   return data as T;

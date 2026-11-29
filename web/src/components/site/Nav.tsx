@@ -2,6 +2,7 @@ import { GITHUB_URL } from "@/lib/catalog";
 import { LinkButton } from "../ui/Button";
 import { IconGithub } from "../ui/Icons";
 import { Logo } from "../ui/Logo";
+import { MobileMenu } from "./MobileMenu";
 
 const LINKS = [
   { href: "/#lenguaje", label: "Lenguaje" },
@@ -28,6 +29,7 @@ export function Nav() {
           ))}
         </ul>
         <div className="flex items-center gap-2">
+          <MobileMenu links={LINKS} />
           <a
             href={GITHUB_URL}
             target="_blank"

@@ -13,7 +13,7 @@ import { AnimatePresence, motion } from "motion/react";
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { useCompiler, type Compiler } from "@/hooks/useCompiler";
-import { GITHUB_URL } from "@/lib/catalog";
+import { GITHUB_URL, MAX_SOURCE_LENGTH } from "@/lib/catalog";
 import type { Diagnostic } from "@/lib/types";
 import { Button } from "../ui/Button";
 import { Frame } from "../ui/Frame";
@@ -66,7 +66,12 @@ export function Playground() {
         <Frame label="app.dscops" className="flex min-h-0 flex-col">
           <div className="flex flex-wrap items-center justify-between gap-3 border-b border-line-soft px-4 py-2.5">
             <SamplePicker value={compiler.sampleId} onChange={compiler.loadSample} />
-            <p className="text-xs text-pencil">Se valida solo mientras escribes</p>
+            <p className="text-xs text-pencil">
+              Se valida solo mientras escribes ·{" "}
+              <span className={compiler.source.length >= MAX_SOURCE_LENGTH ? "text-fail" : ""}>
+                {compiler.source.length.toLocaleString("es")} / {MAX_SOURCE_LENGTH.toLocaleString("es")}
+              </span>
+            </p>
           </div>
 
           <div className="min-h-0 flex-1">
@@ -177,9 +182,8 @@ function OfflineNotice() {
     >
       <p className="px-5 py-2.5 text-sm text-paper">
         <IconAlert size={14} className="mr-2 inline text-fail" />
-        No hay conexión con la API de DSCOPS. Arráncala en otra terminal con{" "}
-        <code className="rounded bg-ink-deep px-1.5 py-0.5 font-mono text-[13px] text-amber">uv run dscops serve</code>{" "}
-        y recarga la página.
+        No hay conexión con la API de DSCOPS. Recarga la página en unos segundos. En local, arráncala con{" "}
+        <code className="rounded bg-ink-deep px-1.5 py-0.5 font-mono text-[13px] text-amber">uv run dscops serve</code>.
       </p>
     </motion.div>
   );
@@ -202,7 +206,7 @@ function Verdict({ compiler }: { compiler: Compiler }) {
   } else if (phase === "failed") {
     tone = "error";
     title = "No se pudo analizar";
-    detail = "Revisa la conexión con la API.";
+    detail = "La API no respondió. Inténtalo de nuevo.";
   } else if (verdict === "errors") {
     tone = "error";
     title = counts.error === 1 ? "Hay 1 error que corregir" : `Hay ${counts.error} errores que corregir`;

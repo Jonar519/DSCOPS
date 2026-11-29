@@ -11,6 +11,7 @@
  */
 import { motion } from "motion/react";
 import { useEffect, useMemo, useRef, useState, type KeyboardEvent } from "react";
+import { MAX_SOURCE_LENGTH } from "@/lib/catalog";
 import { highlight, TOKEN_CLASS } from "@/lib/highlight";
 import type { Diagnostic, Severity } from "@/lib/types";
 
@@ -178,6 +179,7 @@ export function Editor({ value, onChange, diagnostics, focus }: EditorProps) {
           onSelect={updateCursorLine}
           onScroll={(e) => setScroll({ top: e.currentTarget.scrollTop, left: e.currentTarget.scrollLeft })}
           spellCheck={false}
+          maxLength={MAX_SOURCE_LENGTH}
           autoCapitalize="off"
           autoComplete="off"
           autoCorrect="off"

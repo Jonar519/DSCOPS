@@ -1,7 +1,7 @@
 # DSCOPS Web (Next.js)
 
 Frontend de DSCOPS hecho con **Next.js (App Router) + TypeScript + Tailwind CSS + Motion**.
-Reemplaza al antiguo `playground.html`. Tiene dos páginas:
+Es el único frontend del proyecto (el antiguo `playground.html` se eliminó). Tiene dos páginas:
 
 | Ruta | Qué es |
 |---|---|
@@ -28,7 +28,7 @@ npm run dev                    # http://localhost:3000
 
 Si la API está en otra URL, copia `.env.example` a `.env.local` y cambia `DSCOPS_API_URL`.
 
-Para producción: `npm run build` y luego `npm start`.
+Para producción: `npm run build` y luego `npm start`. Despliegue en Vercel: [`docs/deploy.md`](../docs/deploy.md).
 
 ## Cómo se conecta con la API
 
