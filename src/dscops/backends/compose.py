@@ -16,15 +16,20 @@ from dscops.backends._common import (
     database_password_variable,
     database_port,
     sanitize_variable,
+    target_error,
 )
 from dscops.backends._yaml import dump_yaml
 from dscops.backends.base import Artifact
+from dscops.domain.diagnostics import Diagnostic
 from dscops.domain.model import Database, EnvValue, InfraModel, Service
 
 
 class ComposeBackend:
     name = "compose"
     description = "Docker Compose (compose.yaml)"
+
+    def validate(self, model: InfraModel) -> list[Diagnostic]:
+        return _port_conflicts(model)
 
     def generate(self, model: InfraModel) -> list[Artifact]:
         services: dict[str, Any] = {}
@@ -64,7 +69,7 @@ def _service_definition(
         "environment": _environment(service),
     }
     if service.command:
-        definition["command"] = ["sh", "-c", service.command]
+        definition["command"] = ["sh", "-c", service.command.replace("$", "$$")]
     if service.port is not None:
         if service.public:
             definition["ports"] = [_published_port(service.port, service.replicas)]
@@ -125,7 +130,8 @@ def _environment(service: Service) -> dict[str, str]:
 def _env_value(value: EnvValue) -> str:
     if value.secret:
         return "${" + sanitize_variable(value.value) + "}"
-    return value.value
+    # Compose interpolates `$`; `$$` is the literal dollar sign.
+    return value.value.replace("$", "$$")
 
 
 def _database_environment(database: Database) -> dict[str, str]:
@@ -241,3 +247,34 @@ def _compose_memory(value: str) -> str:
         if normalized.endswith(suffix):
             return normalized[: -len(suffix)] + replacement
     return normalized
+
+
+def _port_conflicts(model: InfraModel) -> list[Diagnostic]:
+    """CMP001: two resources cannot publish the same host port in one Compose project."""
+
+    published: list[tuple[range, str, int | None]] = []
+    for service in model.services:
+        if service.public and service.port is not None:
+            published.append(
+                (range(service.port, service.port + service.replicas), service.name, service.line)
+            )
+    for database in model.databases:
+        if database.public:
+            port = database_port(database)
+            published.append((range(port, port + 1), database.name, database.line))
+
+    findings: list[Diagnostic] = []
+    for index, (ports, name, line) in enumerate(published):
+        for other_ports, other_name, _ in published[:index]:
+            overlap = set(ports) & set(other_ports)
+            if overlap:
+                findings.append(
+                    target_error(
+                        "CMP001",
+                        f"'{name}' y '{other_name}' publican el puerto {min(overlap)} del host",
+                        "usa puertos distintos; en Compose dos contenedores no comparten un puerto publicado",
+                        line=line,
+                    )
+                )
+                break
+    return findings

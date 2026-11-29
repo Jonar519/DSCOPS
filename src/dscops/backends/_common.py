@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import re
 
+from dscops.domain.diagnostics import Diagnostic, Severity
 from dscops.domain.model import Database
 
 DATABASE_IMAGES = {
@@ -104,3 +105,25 @@ def numeric_uid(user: str | None) -> int | None:
     if first.isdigit():
         return int(first)
     return None
+
+
+def target_error(
+    code: str,
+    message: str,
+    hint: str,
+    *,
+    line: int | None = None,
+    column: int | None = None,
+    length: int | None = None,
+) -> Diagnostic:
+    """An error that blocks one target only."""
+
+    return Diagnostic(
+        code=code,
+        severity=Severity.ERROR,
+        message=message,
+        line=line,
+        column=column,
+        hint=hint,
+        length=length,
+    )

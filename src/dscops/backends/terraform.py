@@ -17,9 +17,11 @@ from dscops.backends._common import (
     database_image,
     database_password_variable,
     database_port,
+    target_error,
     terraform_identifier,
 )
 from dscops.backends.base import Artifact
+from dscops.domain.diagnostics import Diagnostic
 from dscops.domain.model import Database, EnvValue, InfraModel, Service
 
 _TEMPLATE_PATH = Path(__file__).with_name("templates") / "terraform_main.tf.j2"
@@ -28,6 +30,9 @@ _TEMPLATE_PATH = Path(__file__).with_name("templates") / "terraform_main.tf.j2"
 class TerraformBackend:
     name = "terraform"
     description = "Terraform with the Docker provider (terraform/main.tf)"
+
+    def validate(self, model: InfraModel) -> list[Diagnostic]:
+        return _invalid_names(model)
 
     def generate(self, model: InfraModel) -> list[Artifact]:
         secret_vars = _SecretVariables(model)
@@ -184,3 +189,33 @@ def _memory_mb(service: Service) -> int | None:
     if unit.startswith("G"):
         return amount * 1024
     return amount
+
+
+def _invalid_names(model: InfraModel) -> list[Diagnostic]:
+    """TF001/TF002: names must map to distinct resource keys and valid Docker names."""
+
+    findings: list[Diagnostic] = []
+    seen: dict[str, str] = {}
+    named = [(s.name, s.line) for s in model.services] + [(d.name, d.line) for d in model.databases]
+    for name, line in named:
+        key = terraform_identifier(name)
+        if key in seen:
+            findings.append(
+                target_error(
+                    "TF001",
+                    f"'{name}' y '{seen[key]}' generan el mismo recurso de Terraform ('{key}')",
+                    "Terraform distingue los recursos en minúsculas; renombra uno de los dos",
+                    line=line,
+                )
+            )
+        seen.setdefault(key, name)
+        if name.startswith("_"):
+            findings.append(
+                target_error(
+                    "TF002",
+                    f"'{name}' empieza por '_' y Docker no lo acepta como nombre de contenedor",
+                    "empieza el nombre con una letra o un dígito",
+                    line=line,
+                )
+            )
+    return findings

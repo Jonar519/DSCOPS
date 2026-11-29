@@ -95,6 +95,11 @@ def build(
         help="Target a generar. Puede repetirse o separarse con comas.",
     ),
     out: Path = typer.Option(Path("out"), "--out", "-o", help="Directorio de salida."),
+    strict: bool = typer.Option(
+        True,
+        "--strict/--no-strict",
+        help="Con --no-strict, los errores de las reglas de seguridad no bloquean la generación.",
+    ),
 ) -> None:
     """Compila un archivo y escribe los artefactos en disco."""
 
@@ -103,10 +108,13 @@ def build(
         raise typer.Exit(code=1)
 
     targets = _split_targets(target) if target else ["compose", "kubernetes"]
-    result = compile_source(source, targets)
+    result = compile_source(source, targets, strict=strict)
     print_diagnostics(console, str(file), source, result.diagnostics)
+    for skipped in result.skipped:
+        console.print(Text(f"Destino omitido: {skipped.target}", style="bold yellow"))
+        print_diagnostics(console, str(file), source, skipped.diagnostics)
     print_summary(console, result.diagnostics)
-    if not result.ok:
+    if not result.artifacts:
         raise typer.Exit(code=1)
 
     out_dir = out.resolve()
@@ -124,6 +132,9 @@ def build(
     console.print(Text("Artefactos generados:", style="bold green"))
     for path in written:
         console.print(Text(f"  - {path}", style="green"))
+    # Con un destino omitido el resto se escribe, pero un CI debe enterarse.
+    if result.skipped:
+        raise typer.Exit(code=1)
 
 
 @app.command()
@@ -145,7 +156,7 @@ def serve(
     port: int = typer.Option(8000, help="Puerto HTTP."),
     reload: bool = typer.Option(False, "--reload", help="Recarga en caliente para desarrollo."),
 ) -> None:
-    """Levanta la API REST y el playground web."""
+    """Levanta la API REST."""
 
     console.print(Text(f"DSCOPS API en http://{host}:{port}  (docs: /docs)", style="bold green"))
     uvicorn.run(
