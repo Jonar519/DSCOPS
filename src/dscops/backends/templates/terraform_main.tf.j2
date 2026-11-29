@@ -35,6 +35,7 @@ resource "docker_container" "service_{{ service.key }}" {
   image    = docker_image.service_{{ service.key }}.image_id
   restart  = "unless-stopped"
   must_run = true
+  user     = {{ service.user }}
 {% if service.env %}
   env = [
 {% for item in service.env %}
@@ -47,6 +48,9 @@ resource "docker_container" "service_{{ service.key }}" {
 {% endif %}
 {% if service.memory_mb %}
   memory     = {{ service.memory_mb }}
+{% endif %}
+{% if service.cpus %}
+  cpus       = {{ service.cpus }}
 {% endif %}
 {% if service.depends_on %}
   depends_on = [{% for dependency in service.depends_on %}{{ dependency }}{% if not loop.last %}, {% endif %}{% endfor %}]

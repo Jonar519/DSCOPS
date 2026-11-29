@@ -274,8 +274,8 @@ export const MAPPING: string[][] = [
   ["env literal", "variable de entorno", "env value", 'env = ["K=V"]'],
   ['secret("x")', "${X} (la defines en tu .env)", "secretKeyRef (un Secret que creas tú)", "variable sensible var.x"],
   ["resources.memory", "deploy.resources.limits.memory", "resources.limits.memory", "memory (en MB)"],
-  ["resources.cpu", "deploy.resources.limits.cpus (500m → 0.5)", "resources.limits.cpu", "no se traduce"],
-  ["user", "user", "securityContext.runAsUser", "no se traduce"],
+  ["resources.cpu", "deploy.resources.limits.cpus (500m → 0.5)", "resources.limits.cpu", "cpus (500m → \"0.5\")"],
+  ["user", "user (10001:10001 si falta)", "securityContext.runAsUser", "user (10001:10001 si falta)"],
   ["command", "command: [sh, -c, …]", "command: [sh, -c, …]", "command: [sh, -c, …]"],
 ];
 

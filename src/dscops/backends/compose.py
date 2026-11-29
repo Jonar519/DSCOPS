@@ -6,11 +6,11 @@ text templates are involved.
 
 from __future__ import annotations
 
-import re
 from typing import Any
 
 from dscops.backends._common import (
     DEFAULT_CONTAINER_USER,
+    cpu_cores,
     database_data_path,
     database_image,
     database_password_variable,
@@ -227,17 +227,10 @@ def _limits(service: Service) -> dict[str, str]:
         return {}
     limits: dict[str, str] = {}
     if service.resources.cpu:
-        limits["cpus"] = _compose_cpu(service.resources.cpu)
+        limits["cpus"] = cpu_cores(service.resources.cpu)
     if service.resources.memory:
         limits["memory"] = _compose_memory(service.resources.memory)
     return limits
-
-
-def _compose_cpu(value: str) -> str:
-    match = re.fullmatch(r"\s*(\d+)m\s*", value)
-    if match is None:
-        return value.strip()
-    return f"{int(match.group(1)) / 1000:.3f}".rstrip("0").rstrip(".")
 
 
 def _compose_memory(value: str) -> str:

@@ -88,6 +88,15 @@ def terraform_identifier(name: str) -> str:
     return normalized
 
 
+def cpu_cores(value: str) -> str:
+    """Convert a Kubernetes-style CPU quantity (``500m``) to cores (``0.5``)."""
+
+    match = re.fullmatch(r"\s*(\d+)m\s*", value)
+    if match is None:
+        return value.strip()
+    return f"{int(match.group(1)) / 1000:.3f}".rstrip("0").rstrip(".")
+
+
 def database_secret_name(database: Database) -> str:
     return f"{database.name}-secrets"
 

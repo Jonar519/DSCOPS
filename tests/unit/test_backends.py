@@ -323,3 +323,23 @@ def test_terraform_detects_colliding_and_invalid_names() -> None:
 
 def test_github_actions_has_nothing_target_specific_to_reject() -> None:
     assert GitHubActionsBackend().validate(_services(("My_API", 80, True, 1))) == []
+
+
+def test_terraform_maps_user_cpu_and_memory() -> None:
+    model = InfraModel(
+        services=(
+            Service(
+                name="api",
+                image="x:1",
+                user="2000:2000",
+                resources=Resources(cpu="500m", memory="256Mi"),
+            ),
+            Service(name="bare", image="x:1"),
+        )
+    )
+    content = TerraformBackend().generate(model)[0].content
+    assert 'user     = "2000:2000"' in content
+    assert 'cpus       = "0.5"' in content
+    assert "memory     = 256" in content
+    # Sin user en el DSL, igual que Compose: nunca root por omisión.
+    assert 'user     = "10001:10001"' in content

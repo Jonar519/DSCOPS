@@ -13,6 +13,8 @@ from typing import Any
 from jinja2 import Environment, StrictUndefined
 
 from dscops.backends._common import (
+    DEFAULT_CONTAINER_USER,
+    cpu_cores,
     database_data_path,
     database_image,
     database_password_variable,
@@ -124,6 +126,10 @@ def _service_context(
         "port": service.port,
         "env": [_env_item(key, value, secret_vars) for key, value in service.env.items()],
         "memory_mb": _memory_mb(service),
+        "cpus": _hcl_quote(cpu_cores(service.resources.cpu))
+        if service.resources and service.resources.cpu
+        else None,
+        "user": _hcl_quote(service.user or DEFAULT_CONTAINER_USER),
         "command": _service_command(service),
         "depends_on": dependencies,
     }

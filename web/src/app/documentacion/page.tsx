@@ -222,8 +222,8 @@ export default function LanguagePage() {
 
           <Block id="destinos" title="Destinos: qué se genera">
             <p className="text-pencil">
-              Cada construcción del lenguaje se traduce así. «No se traduce» es una limitación actual, no un error: el
-              valor se acepta y se ignora en ese destino.
+              Cada construcción del lenguaje se traduce así. Si algo no se traduce a un destino, el valor se acepta
+              y se ignora ahí; hoy solo ocurre con los enlaces en Kubernetes.
             </p>
             <Table head={["Lenguaje", "Compose", "Kubernetes", "Terraform"]} rows={MAPPING} mono={0} />
             <p className="text-pencil">
