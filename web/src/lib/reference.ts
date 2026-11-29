@@ -1,5 +1,5 @@
 /**
- * Contenido de la página /lenguaje. Fuente: docs/language.md, docs/rules.md y el código de
+ * Contenido de la página /documentacion. Fuente: docs/language.md, docs/rules.md y el código de
  * src/dscops/{frontend,semantic,analysis,backends}. Si cambias una regla allí, cámbiala aquí.
  */
 import type { Severity } from "./types";
@@ -242,5 +242,132 @@ export const TARGET_NOTES: { target: string; limits: string[] }[] = [
     limits: [
       "Hoy el workflow no incorpora nombres ni secretos del modelo, así que ningún dato del archivo puede romperlo. Cuando use identificadores de trabajo (deben empezar por letra o '_' y contener solo letras, dígitos, '-' o '_') se añadirán aquí sus comprobaciones.",
     ],
+  },
+];
+
+/** Enlace a la explicación de un código de diagnóstico dentro de la documentación. */
+export const docsHref = (code: string): string =>
+  RULE_DETAILS.some((r) => r.code === code)
+    ? `/documentacion#${code.toLowerCase()}`
+    : `/documentacion#diag-${code.toLowerCase()}`;
+
+/* ------------------------------ inicio rápido ------------------------------ */
+
+export const QUICKSTART = `# 1. Instalar (Python 3.12+; usa uv o pip)
+git clone https://github.com/Jonar519/DSCOPS && cd DSCOPS
+uv sync --extra dev
+
+# 2. Validar un archivo: sintaxis, semántica y reglas de seguridad
+uv run dscops check examples/minimal.dscops
+
+# 3. Generar los archivos de cada destino
+uv run dscops build examples/minimal.dscops -t compose,k8s -o out`;
+
+/* ------------------------------ mapeo a destinos ------------------------------ */
+
+export const MAPPING: string[][] = [
+  ["service", "servicio con deploy.replicas", "Deployment", "docker_image + docker_container (count = replicas)"],
+  ["port", "ports (público) o expose (privado)", "containerPort + Service", "ports { internal, external = port + índice } si es público"],
+  ["expose: public", "publica el puerto", "Ingress", "publica el puerto"],
+  ["database", "servicio + volumen + healthcheck", "StatefulSet + PVC + Service", "docker_image + docker_volume + docker_container"],
+  ["a -> b", "depends_on", "no se traduce", "depends_on"],
+  ["env literal", "variable de entorno", "env value", 'env = ["K=V"]'],
+  ['secret("x")', "${X} (la defines en tu .env)", "secretKeyRef (un Secret que creas tú)", "variable sensible var.x"],
+  ["resources.memory", "deploy.resources.limits.memory", "resources.limits.memory", "memory (en MB)"],
+  ["resources.cpu", "deploy.resources.limits.cpus (500m → 0.5)", "resources.limits.cpu", "no se traduce"],
+  ["user", "user", "securityContext.runAsUser", "no se traduce"],
+  ["command", "command: [sh, -c, …]", "command: [sh, -c, …]", "command: [sh, -c, …]"],
+];
+
+export const SECRETS_NOTE = `# Compose: define las variables antes de levantar
+export DB_URL='postgresql://…'
+docker compose -f compose.yaml up
+
+# Kubernetes: crea el Secret antes de aplicar el manifiesto
+kubectl create secret generic api-secrets --from-literal=DB_URL='postgresql://…'
+kubectl apply -f k8s.yaml
+
+# Terraform: pasa las variables sensibles
+terraform apply -var 'db_url=postgresql://…'`;
+
+/* ------------------------------------ CLI ------------------------------------ */
+
+export const CLI: { cmd: string; what: string }[] = [
+  { cmd: "dscops check <archivos…>", what: "Valida uno o varios archivos. Sale con 1 si hay errores." },
+  { cmd: "dscops check <archivo> --strict", what: "También sale con 1 si hay advertencias o avisos (para un CI)." },
+  { cmd: "dscops build <archivo> -t compose,k8s -o out", what: "Genera los archivos. -t se puede repetir o separar con comas; por defecto compose y kubernetes." },
+  { cmd: "dscops build <archivo> --no-strict", what: "Los errores de las reglas de seguridad se informan pero no bloquean la generación." },
+  { cmd: "dscops targets", what: "Lista los destinos y sus alias (docker, k8s, github, gha, tf…)." },
+  { cmd: "dscops serve --port 8000", what: "Levanta la API REST. Con DATABASE_URL guarda los proyectos en PostgreSQL; sin ella, en memoria." },
+];
+
+export const CLI_EXIT = [
+  "0: todo bien.",
+  "1: hay errores, o con build se omitió algún destino (los demás sí se escriben).",
+];
+
+/* ------------------------------------ API ------------------------------------ */
+
+export const API_CURL = `curl -X POST https://<tu-dominio>/api/v1/compile \\
+  -H 'Content-Type: application/json' \\
+  -d '{"source": "service web { image: \\"nginx:1.27\\" port: 80 }",
+       "targets": ["compose", "kubernetes"],
+       "strict": true}'`;
+
+export const API_RESPONSE = `{
+  "ok": true,                 // se generaron todos los destinos pedidos
+  "diagnostics": [ … ],        // errores, advertencias y avisos
+  "artifacts": [ { "path": "compose.yaml", "content": "…" } ],
+  "targets": ["compose", "kubernetes"],
+  "skipped": [ { "target": "…", "diagnostics": [ … ] } ]   // destinos omitidos
+}`;
+
+export const API_ENDPOINTS: string[][] = [
+  ["POST /v1/check", "Valida sin generar. Devuelve ok y diagnósticos."],
+  ["POST /v1/compile", "Valida y genera. Admite strict (por defecto true)."],
+  ["GET /v1/targets", "Destinos disponibles y alias."],
+  ["GET /v1/workspace", "Tus proyectos y documentos (cabecera X-Workspace-Id)."],
+  ["/v1/projects/…", "Crear, renombrar y borrar proyectos y documentos; historial de versiones."],
+  ["GET /v1/storage", "Modo de almacenamiento: memory, postgres o degraded."],
+];
+
+/* ---------------------------------- ejemplos ---------------------------------- */
+
+export const EXAMPLES: { title: string; text: string; source: string }[] = [
+  {
+    title: "Un servicio",
+    text: "Lo mínimo útil. Sin user ni resources verás los avisos SEC006 y SEC007: no bloquean, te dicen qué falta.",
+    source: `service web {
+  image: "nginx:1.27-alpine"
+  port: 8080
+  expose: public
+}`,
+  },
+  {
+    title: "Servicio con base de datos y secreto",
+    text: "El secreto es una referencia: el valor lo pones tú al desplegar. El link hace que Compose espere a la base.",
+    source: `service api {
+  image: "python:3.12-slim"
+  port: 8000
+  replicas: 2
+  env: { DB_URL: secret("db_url") }
+  expose: public
+  user: "10001:10001"
+  resources: { cpu: "500m", memory: "512Mi" }
+}
+
+database main { engine: postgres version: "16" size: "10GB" }
+
+api -> main`,
+  },
+  {
+    title: "Un nombre válido en un destino y no en otro",
+    text: "Mi_API es válido en el lenguaje, en Compose y en Terraform; Kubernetes lo rechaza (K8S001). Con -t compose,k8s se genera compose.yaml y se omite k8s.yaml.",
+    source: `service Mi_API {
+  image: "nginx:1.27"
+  port: 80
+  user: "101:101"
+  resources: { cpu: "250m", memory: "128Mi" }
+}`,
   },
 ];

@@ -5,7 +5,7 @@ import { Logo } from "../ui/Logo";
 import { MobileMenu } from "./MobileMenu";
 
 const LINKS = [
-  { href: "/lenguaje", label: "Lenguaje" },
+  { href: "/documentacion", label: "Documentación" },
   { href: "/#pipeline", label: "Cómo funciona" },
   { href: "/#reglas", label: "Reglas" },
   { href: "/docs", label: "API" },

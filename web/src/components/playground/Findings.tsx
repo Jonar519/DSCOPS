@@ -4,6 +4,7 @@
 import { AnimatePresence, motion } from "motion/react";
 import { useMemo, useState } from "react";
 import { plural } from "@/lib/catalog";
+import { docsHref } from "@/lib/reference";
 import type { Diagnostic, Severity } from "@/lib/types";
 import { IconCheck } from "../ui/Icons";
 import { SEVERITY_STYLE, SeverityIcon } from "../ui/SeverityBadge";
@@ -133,6 +134,7 @@ function FindingCard({
   const where = d.line ? `Línea ${d.line}${d.column ? `, columna ${d.column}` : ""}` : "Sin ubicación";
 
   return (
+    <div className="relative">
     <button
       type="button"
       onClick={onSelect}
@@ -165,6 +167,15 @@ function FindingCard({
         </div>
       </div>
     </button>
+    <a
+      href={docsHref(d.code)}
+      target="_blank"
+      rel="noreferrer"
+      className="absolute bottom-2.5 right-3 text-[11px] text-sky underline-offset-2 hover:underline"
+    >
+      Documentación
+    </a>
+    </div>
   );
 }
 

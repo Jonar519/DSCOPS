@@ -32,6 +32,10 @@ const nextConfig: NextConfig = {
   async headers() {
     return [{ source: "/:path*", headers: SECURITY_HEADERS }];
   },
+  async redirects() {
+    // La referencia se llamó /lenguaje antes de convertirse en la documentación completa.
+    return [{ source: "/lenguaje", destination: "/documentacion", permanent: true }];
+  },
   async rewrites() {
     return [
       // /api/v1/check  ->  <API>/v1/check

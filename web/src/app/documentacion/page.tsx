@@ -5,17 +5,19 @@ import { Code } from "@/components/ui/Code";
 import { SeverityBadge } from "@/components/ui/SeverityBadge";
 import { RULES } from "@/lib/catalog";
 import {
-  BLOCKS_LABEL, DATABASE_PROPS, DIAGNOSTICS, ENGINES, GRAMMAR, LIMITS, RULE_DETAILS, SERVICE_PROPS,
-  TARGET_NOTES, type PropRow,
+  API_CURL, API_ENDPOINTS, API_RESPONSE, BLOCKS_LABEL, CLI, CLI_EXIT, DATABASE_PROPS, DIAGNOSTICS, ENGINES,
+  EXAMPLES, GRAMMAR, LIMITS, MAPPING, QUICKSTART, RULE_DETAILS, SECRETS_NOTE, SERVICE_PROPS, TARGET_NOTES,
+  type PropRow,
 } from "@/lib/reference";
 
 export const metadata: Metadata = {
-  title: "Lenguaje y reglas",
+  title: "Documentación",
   description:
-    "Referencia del lenguaje DSCOPS: sintaxis, propiedades, reglas de seguridad, qué bloquea la compilación y restricciones de cada destino.",
+    "Documentación de DSCOPS: inicio rápido, lenguaje, reglas de seguridad, destinos, CLI, API y ejemplos.",
 };
 
 const TOC = [
+  ["inicio", "Inicio rápido"],
   ["principios", "Principios"],
   ["sintaxis", "Sintaxis"],
   ["service", "service"],
@@ -25,7 +27,10 @@ const TOC = [
   ["limites", "Límites"],
   ["reglas", "Reglas de seguridad"],
   ["bloqueo", "Qué bloquea"],
-  ["destinos", "Restricciones por destino"],
+  ["destinos", "Destinos"],
+  ["cli", "Línea de comandos"],
+  ["api", "API"],
+  ["ejemplos", "Ejemplos"],
 ] as const;
 
 const EXAMPLE = `service api {
@@ -65,12 +70,25 @@ export default function LanguagePage() {
         <article className="min-w-0 space-y-16">
           <header>
             <p className="font-mono text-sm text-amber">referencia</p>
-            <h1 className="mt-2 text-4xl font-semibold tracking-[-0.03em] sm:text-5xl">Lenguaje y reglas</h1>
+            <h1 className="mt-2 text-4xl font-semibold tracking-[-0.03em] sm:text-5xl">Documentación</h1>
             <p className="mt-4 max-w-2xl text-lg leading-relaxed text-pencil">
-              Todo lo que DSCOPS acepta, rechaza y avisa, y por qué. Esta página sigue el código del compilador:
-              si algo aquí no coincide con lo que ves en el playground, es un fallo de la página.
+              Cómo usar DSCOPS, qué acepta el lenguaje, qué comprueba cada regla y qué se genera en cada destino.
+              Sigue el código del compilador: si algo aquí no coincide con el playground, es un fallo de esta página.
             </p>
           </header>
+
+          <Block id="inicio" title="Inicio rápido">
+            <p className="text-pencil">
+              Escribes un archivo <code className="font-mono text-paper">.dscops</code>, DSCOPS lo valida y genera los archivos de
+              despliegue. Sin instalar nada puedes probarlo en el{" "}
+              <a href="/playground" className="text-sky underline-offset-2 hover:underline">playground</a>: abre un proyecto,
+              pulsa <b className="text-paper">Validar</b> y luego <b className="text-paper">Compilar</b>.
+            </p>
+            <Frame><Code source={QUICKSTART} language="plain" showLineNumbers={false} /></Frame>
+            <p className="text-sm text-pencil">
+              Cada hallazgo del playground tiene un enlace «Documentación» que te trae a su explicación.
+            </p>
+          </Block>
 
           <Block id="principios" title="Principios">
             <ul className="list-disc space-y-2 pl-5 text-pencil marker:text-amber">
@@ -156,7 +174,7 @@ export default function LanguagePage() {
                 const rule = RULES.find((r) => r.code === detail.code);
                 if (!rule) return null;
                 return (
-                  <section key={detail.code} id={detail.code.toLowerCase()} className="scroll-mt-24 rounded-lg border border-line bg-ink-deep/70 p-5">
+                  <section key={detail.code} id={detail.code.toLowerCase()} className="scroll-mt-24 rounded-lg border border-line bg-ink-deep/70 p-5 target:border-amber">
                     <div className="flex flex-wrap items-center gap-3">
                       <span className="font-mono text-sm text-paper">{detail.code}</span>
                       <SeverityBadge severity={rule.severity} />
@@ -198,12 +216,25 @@ export default function LanguagePage() {
               head={["Código", "Etapa", "Severidad", "Bloquea", "Significado"]}
               rows={DIAGNOSTICS.map((d) => [d.code, d.stage, d.severity, BLOCKS_LABEL[d.blocks], d.meaning])}
               mono={0}
+              rowId={(row) => `diag-${row[0].toLowerCase()}`}
             />
           </Block>
 
-          <Block id="destinos" title="Restricciones por destino">
+          <Block id="destinos" title="Destinos: qué se genera">
             <p className="text-pencil">
-              Cada destino conoce sus propias reglas de nombres y puertos. Que algo no sea válido en uno no lo hace inválido en el lenguaje.
+              Cada construcción del lenguaje se traduce así. «No se traduce» es una limitación actual, no un error: el
+              valor se acepta y se ignora en ese destino.
+            </p>
+            <Table head={["Lenguaje", "Compose", "Kubernetes", "Terraform"]} rows={MAPPING} mono={0} />
+            <p className="text-pencil">
+              GitHub Actions genera <code className="font-mono text-paper">.github/workflows/dscops.yml</code>, un
+              workflow que instala DSCOPS, valida tus archivos y construye los artefactos. No depende del contenido del modelo.
+            </p>
+            <h3 className="pt-2 text-lg font-semibold">Los secretos se crean al desplegar</h3>
+            <Frame><Code source={SECRETS_NOTE} language="plain" showLineNumbers={false} /></Frame>
+            <h3 className="pt-2 text-lg font-semibold">Restricciones de cada destino</h3>
+            <p className="text-pencil">
+              Cada destino conoce sus propias reglas de nombres y puertos. Que algo no sea válido en uno no lo hace inválido en el lenguaje: solo se omite ese destino.
             </p>
             <div className="grid gap-4 md:grid-cols-2">
               {TARGET_NOTES.map((note) => (
@@ -214,6 +245,51 @@ export default function LanguagePage() {
                       <li key={l}>{l}</li>
                     ))}
                   </ul>
+                </section>
+              ))}
+            </div>
+          </Block>
+
+          <Block id="cli" title="Línea de comandos">
+            <div className="overflow-x-auto rounded-lg border border-line bg-ink-deep/70">
+              <table className="w-full min-w-[34rem] text-left text-sm">
+                <tbody>
+                  {CLI.map((c) => (
+                    <tr key={c.cmd} className="border-b border-line-soft last:border-0">
+                      <td className="px-4 py-2.5 align-top font-mono text-[13px] text-paper">{c.cmd}</td>
+                      <td className="px-4 py-2.5 align-top text-pencil">{c.what}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+            <ul className="list-disc space-y-1 pl-5 text-sm text-pencil marker:text-amber">
+              {CLI_EXIT.map((e) => (
+                <li key={e}>{e}</li>
+              ))}
+            </ul>
+          </Block>
+
+          <Block id="api" title="API">
+            <p className="text-pencil">
+              El playground usa esta misma API. La referencia interactiva (OpenAPI) está en{" "}
+              <a href="/docs" className="text-sky underline-offset-2 hover:underline">/docs</a>. Los errores del usuario
+              devuelven HTTP 200 con <code className="font-mono text-paper">ok: false</code>; un cuerpo mal formado, 422.
+            </p>
+            <Table head={["Ruta", "Qué hace"]} rows={API_ENDPOINTS} mono={0} />
+            <Frame><Code source={API_CURL} language="plain" showLineNumbers={false} /></Frame>
+            <Frame><Code source={API_RESPONSE} language="plain" showLineNumbers={false} /></Frame>
+          </Block>
+
+          <Block id="ejemplos" title="Ejemplos">
+            <div className="space-y-5">
+              {EXAMPLES.map((ex) => (
+                <section key={ex.title} className="rounded-lg border border-line bg-ink-deep/70 p-5">
+                  <h3 className="font-semibold">{ex.title}</h3>
+                  <p className="mt-1 text-sm text-pencil">{ex.text}</p>
+                  <div className="mt-3 overflow-x-auto">
+                    <Code source={ex.source} language="dscops" showLineNumbers={false} />
+                  </div>
                 </section>
               ))}
             </div>
@@ -263,7 +339,17 @@ function PropTable({ rows }: { rows: PropRow[] }) {
   );
 }
 
-function Table({ head, rows, mono }: { head: string[]; rows: string[][]; mono?: number }) {
+function Table({
+  head,
+  rows,
+  mono,
+  rowId,
+}: {
+  head: string[];
+  rows: string[][];
+  mono?: number;
+  rowId?: (row: string[]) => string;
+}) {
   return (
     <div className="overflow-x-auto rounded-lg border border-line bg-ink-deep/70">
       <table className="w-full min-w-[34rem] text-left text-sm">
@@ -276,7 +362,7 @@ function Table({ head, rows, mono }: { head: string[]; rows: string[][]; mono?: 
         </thead>
         <tbody>
           {rows.map((row) => (
-            <tr key={row.join("|")} className="border-b border-line-soft last:border-0">
+            <tr key={row.join("|")} id={rowId?.(row)} className="scroll-mt-24 border-b border-line-soft target:bg-amber/10 last:border-0">
               {row.map((cell, i) => (
                 <td key={i} className={`px-4 py-2.5 align-top ${i === mono ? "font-mono text-paper" : "text-pencil"}`}>
                   {cell}

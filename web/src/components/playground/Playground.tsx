@@ -242,7 +242,7 @@ function Header({
         <ApiStatus health={compiler.health} />
         <nav className="hidden items-center gap-1 text-sm md:flex">
           <Link href="/" className="rounded px-2.5 py-1.5 text-pencil hover:text-paper">Inicio</Link>
-          <Link href="/lenguaje" className="rounded px-2.5 py-1.5 text-pencil hover:text-paper">Lenguaje</Link>
+          <Link href="/documentacion" className="rounded px-2.5 py-1.5 text-pencil hover:text-paper">Documentación</Link>
           <a href="/docs" className="rounded px-2.5 py-1.5 text-pencil hover:text-paper">API</a>
           <a href={GITHUB_URL} target="_blank" rel="noreferrer" aria-label="GitHub" className="rounded p-1.5 text-pencil hover:text-paper">
             <IconGithub size={17} />
