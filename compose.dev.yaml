@@ -1,0 +1,25 @@
+# PostgreSQL local para guardar proyectos mientras desarrollas.
+#   export DSCOPS_DEV_PASSWORD=<elige una>
+#   docker compose -f compose.dev.yaml up -d
+#   export DATABASE_URL=postgresql://dscops:$DSCOPS_DEV_PASSWORD@127.0.0.1:5432/dscops
+#   uv run dscops serve
+# Sin DATABASE_URL la API guarda los proyectos en memoria.
+services:
+  postgres:
+    image: postgres:16
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: dscops
+      POSTGRES_PASSWORD: ${DSCOPS_DEV_PASSWORD:?define DSCOPS_DEV_PASSWORD}
+      POSTGRES_DB: dscops
+    ports:
+      - "127.0.0.1:5432:5432"
+    volumes:
+      - dscops_pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U dscops -d dscops"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+volumes:
+  dscops_pgdata:

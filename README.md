@@ -57,13 +57,11 @@ sirve directamente como *gate* de CI.
 
 ![Playground de DSCOPS](docs/playground.png)
 
-El playground se sirve desde la misma API (`/playground`) y llama a los mismos
-endpoints que un cliente externo.
-
 ### Frontend Next.js
 
-La carpeta [`web/`](web/) contiene el frontend nuevo en Next.js (página de
-inicio + playground con validación en vivo y animaciones). Usa la misma API:
+La carpeta [`web/`](web/) contiene el único frontend (página de inicio +
+playground con validación en vivo). Llama a los mismos endpoints que un cliente
+externo; la API ya no sirve HTML. Usa la misma API:
 
 ```bash
 uv run dscops serve          # API en :8000
@@ -80,7 +78,7 @@ Detalles y estructura en [`web/README.md`](web/README.md).
 - 10 reglas de seguridad con severidad, mensaje y ayuda accionable.
 - Docker Compose, Kubernetes, GitHub Actions y Terraform.
 - API FastAPI versionada con OpenAPI en `/docs`.
-- Playground web sin build de frontend en `/playground`.
+- Playground web en Next.js (`web/`), desplegable en Vercel ([guía](docs/deploy.md)).
 - CLI Typer + Rich con salida estilo Rust.
 - 160+ pruebas, snapshots, cobertura > 80 %, Ruff, mypy estricto, pre-commit.
 - Dockerfile non-root y CI que valida sus propios ejemplos y artefactos.
@@ -115,7 +113,7 @@ dscops check examples/*.dscops           # varios archivos
 dscops build app.dscops -t compose,k8s -o out
 dscops build app.dscops -t github -t terraform -o out
 dscops targets
-dscops serve                             # API + playground en :8000
+dscops serve                             # API en :8000
 ```
 
 `--target` acepta alias: `compose`/`docker`, `kubernetes`/`k8s`,
@@ -135,7 +133,6 @@ Artefactos generados:
 ```bash
 uv run dscops serve
 # http://127.0.0.1:8000/docs
-# http://127.0.0.1:8000/playground
 ```
 
 | Método | Ruta | Cuerpo | Respuesta |
@@ -269,7 +266,7 @@ flowchart LR
 Regla de dependencias:
 
 ```text
-interfaces -> app -> frontend / semantic / analysis / backends -> domain
+interfaces -> app -> frontend / semantic / analysis / backends / storage -> domain
 ```
 
 - `domain/` es el contrato congelado: AST, IR y diagnósticos, solo stdlib.
@@ -330,7 +327,7 @@ Pruebas incluidas:
 ```bash
 docker build -t dscops-api .
 docker run --rm -p 8000:8000 dscops-api
-# http://127.0.0.1:8000/playground
+# http://127.0.0.1:8000/docs
 ```
 
 La imagen usa `python:3.12-slim`, corre con UID 10001 y tiene `HEALTHCHECK`
@@ -373,8 +370,8 @@ contra `/health`. DSCOPS pasa su propia regla SEC006.
    dscops serve
    ```
 
-   Abre `/playground`, pulsa **Validar** y luego **Compilar**. También puedes
-   probar `/docs`.
+   Abre `/docs` para probar los endpoints, o arranca `web/` y usa el playground
+   (**Validar** y luego **Compilar**).
 
 ## Estructura
 
@@ -397,7 +394,8 @@ dscops/
    ├─ semantic/     # AST -> IR
    ├─ analysis/     # motor + 8 reglas
    ├─ backends/     # compose, kubernetes, github_actions, terraform
-   ├─ app/          # check_source / compile_source
+   ├─ storage/      # proyectos y documentos: memoria o PostgreSQL + migraciones
+   ├─ app/          # check_source / compile_source / ProjectService
    ├─ shared/       # helpers puros
    └─ interfaces/   # CLI Typer y API FastAPI
 ```
@@ -415,8 +413,9 @@ dscops/
   un clúster; el foco principal son Compose y Kubernetes.
 - **Kubernetes** genera `Secret` por referencia, no los valores. Créalos con
   `kubectl create secret` antes de aplicar.
-- Fuera de alcance: base de datos propia, autenticación, microservicios,
-  despliegue real, LSP completo y optimizadores.
+- Fuera de alcance: autenticación de usuarios, microservicios, LSP completo y
+  optimizadores. Hay persistencia opcional de proyectos (memoria o PostgreSQL),
+  sin cuentas: ver [`docs/architecture.md`](docs/architecture.md#4b-almacenamiento-de-proyectos).
 
 ## Definition of Done
 
@@ -427,6 +426,7 @@ dscops/
 - [x] Cobertura >= 80 % y CI en verde.
 - [x] README, diagrama, ejemplos y guía para extender.
 - [x] Playground web, GitHub Actions y Terraform como extras.
+- [x] Proyectos con documentos e historial (memoria o PostgreSQL), despliegue en Vercel.
 
 ## Equipo
 

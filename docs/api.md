@@ -94,8 +94,33 @@ curl -s http://127.0.0.1:8000/v1/compile \
 }
 ```
 
-Si hay errores, `artifacts` es `[]` aunque algunos backends pudieran generar
-contenido: la compilación es atómica.
+Si hay errores de sintaxis o semántica, `artifacts` es `[]`. Un problema propio de un
+destino (p. ej. un nombre que Kubernetes rechaza) omite solo ese destino: aparece en
+`skipped` con sus diagnósticos y el resto se genera. `ok` es `true` cuando se generaron
+todos los destinos pedidos.
+
+`strict` (por defecto `true`): con `false`, los errores de las reglas de seguridad se
+informan pero no bloquean la generación.
+
+## Workspace: proyectos, documentos e historial
+
+Todas las rutas llevan la cabecera `X-Workspace-Id` (22–64 caracteres `A-Za-z0-9_-`, la genera
+el cliente). Sin ella o con un valor inválido, 422.
+
+| Método y ruta | Qué hace |
+|---|---|
+| `GET /v1/workspace` | árbol de proyectos con sus documentos (sin contenido), límites y modo de almacenamiento |
+| `POST /v1/projects` `{name}` | crea un proyecto (201) |
+| `PATCH /v1/projects/{id}` `{name}` | renombra |
+| `DELETE /v1/projects/{id}` | borra el proyecto, sus documentos y su historial (204) |
+| `POST /v1/projects/{id}/documents` `{name, source}` | crea un documento (201); añade `.dscops` si falta |
+| `GET/PATCH/DELETE /v1/projects/{id}/documents/{doc}` | lee, actualiza (`name` y/o `source`) o borra |
+| `POST /v1/projects/{id}/documents/{doc}/versions` `{label}` | guarda una versión; `created: false` si no cambió |
+| `GET /v1/projects/{id}/documents/{doc}/versions[/{version}]` | lista (más reciente primero) o devuelve una versión |
+| `GET /v1/storage` · `POST /v1/storage/sync` | modo `memory` / `postgres` / `degraded` y reenvío de la cola |
+
+Errores: 404 no existe, 409 límite alcanzado, 422 entrada inválida, 503 base de datos no
+disponible. Los mensajes nunca incluyen la cadena de conexión.
 
 ## Reglas de error
 

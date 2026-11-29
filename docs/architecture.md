@@ -36,6 +36,7 @@ interfaces ──> app ──> frontend
                   ├──> semantic
                   ├──> analysis ──> domain
                   ├──> backends ──> domain
+                  ├──> storage        (solo stdlib y psycopg)
                   └──> domain
 ```
 
@@ -47,6 +48,7 @@ interfaces ──> app ──> frontend
 | `semantic` | validación y construcción del IR | `domain`, `shared` |
 | `analysis` | motor y reglas | `domain`, `shared` |
 | `backends` | generación de artefactos | `domain`, `shared` |
+| `storage` | persistencia de proyectos, documentos e historial (memoria / PostgreSQL) | stdlib, `psycopg` |
 | `app` | casos de uso | todos los anteriores |
 | `interfaces` | CLI y HTTP | `app`, `domain` (solo tipos) |
 
@@ -95,8 +97,12 @@ InfraModel(services=..., databases=..., links=...)
 class Backend(Protocol):
     name: str
     description: str
+    def validate(self, model: InfraModel) -> list[Diagnostic]: ...
     def generate(self, model: InfraModel) -> list[Artifact]: ...
 ```
+
+`validate` devuelve los problemas que solo afectan a ese destino (`K8S001`, `CMP001`,
+`TF001`, `TF002`). Un error aquí omite ese destino; los demás se siguen generando.
 
 `Artifact` es una ruta relativa más el contenido UTF-8 completo. El CLI decide
 dónde escribir; la API lo devuelve en JSON.
@@ -118,10 +124,35 @@ class Rule(Protocol):
    (`SEC008`), propiedades obligatorias, tipos y valores por defecto.
 4. **Seguridad**: se ejecutan las 8 reglas de `analysis` sobre el IR. Se
    ejecutan incluso si la semántica falló para mostrar más contexto.
-5. **Corte**: si hay cualquier `ERROR`, no se genera nada (`ok: false`).
+5. **Corte**: bloquean todos los destinos los errores de sintaxis, semántica y
+   petición. Los errores de las reglas de seguridad también, salvo con
+   `strict=false`.
 6. **Backends**: se resuelven todos los targets antes de generar. Un target
-   desconocido produce `CFG002` y tampoco se escribe nada.
+   desconocido produce `CFG002` y no se escribe nada. Cada backend valida el
+   modelo (`validate`); si falla, ese destino va a `skipped` y el resto se genera.
 7. **Salida**: artefactos deterministas; el mismo modelo produce el mismo texto.
+
+## 4b. Almacenamiento de proyectos
+
+```text
+ProjectService (app) ──> ProjectStore (puerto)
+                          ├── MemoryStore     volátil, LRU por workspace
+                          ├── PostgresStore   psycopg 3, pool, migraciones SQL
+                          └── HybridStore     Postgres + respaldo en memoria
+```
+
+- **Sin base de datos** (por defecto, también en Vercel): `MemoryStore`. Los datos viven lo que
+  viva la instancia; en serverless pueden desaparecer o variar entre instancias.
+- **Con `DATABASE_URL`** (o `DSCOPS_DATABASE_URL`): `HybridStore`. Todo va a PostgreSQL. Si no
+  responde, las escrituras se guardan en memoria y se encolan; al volver la base se reenvían en
+  orden (`POST /v1/storage/sync` o en la siguiente llamada). Mientras está caída, las lecturas ven
+  solo lo que escribió ese proceso (documentado en `storage/hybrid.py`).
+- **Esquema**: solo mediante `storage/migrations/NNN_*.sql`, aplicadas al primer uso con un
+  `pg_advisory_xact_lock` para que dos instancias no migren a la vez.
+- **Sin cuentas**: cada navegador genera un `X-Workspace-Id` aleatorio y todo se separa por él.
+  Quien conozca ese id puede leer ese workspace; no es autenticación.
+- **Límites**: 20 proyectos, 30 documentos por proyecto, 20 versiones por documento y 2 000 000
+  de caracteres por workspace (`app/projects.py`).
 
 ## 5. Registro simple
 
@@ -176,4 +207,7 @@ módulo y una entrada.
   custom puede terminar en `:latest`.
 - Kubernetes referencia secretos que deben existir; no se generan valores.
 - Terraform usa el provider Docker, no un clúster real.
+- Sin autenticación: el workspace es un secreto de portador generado por el cliente. Para uso
+  multiusuario real hace falta autenticación y propiedad de los datos.
+- El workflow de GitHub Actions no depende del modelo; hoy ningún dato lo puede romper.
 - Compose con réplicas > 1 publica un rango de puertos; requiere Compose v2.
