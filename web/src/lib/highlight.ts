@@ -27,13 +27,13 @@ export type Language = "dscops" | "yaml" | "hcl" | "plain";
 
 export const TOKEN_CLASS: Record<TokenType, string> = {
   plain: "text-paper/90",
-  keyword: "text-amber font-medium",
+  keyword: "text-code-keyword font-medium",
   entity: "text-paper font-semibold",
   property: "text-sky",
   string: "text-code-string",
   number: "text-code-number",
   func: "text-code-func",
-  operator: "text-amber",
+  operator: "text-brand",
   punct: "text-pencil/70",
   comment: "text-pencil/80 italic",
 };

@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import re
 
+from dscops.domain.diagnostics import Diagnostic, Severity
 from dscops.domain.model import Database
 
 DATABASE_IMAGES = {
@@ -87,6 +88,15 @@ def terraform_identifier(name: str) -> str:
     return normalized
 
 
+def cpu_cores(value: str) -> str:
+    """Convert a Kubernetes-style CPU quantity (``500m``) to cores (``0.5``)."""
+
+    match = re.fullmatch(r"\s*(\d+)m\s*", value)
+    if match is None:
+        return value.strip()
+    return f"{int(match.group(1)) / 1000:.3f}".rstrip("0").rstrip(".")
+
+
 def database_secret_name(database: Database) -> str:
     return f"{database.name}-secrets"
 
@@ -104,3 +114,25 @@ def numeric_uid(user: str | None) -> int | None:
     if first.isdigit():
         return int(first)
     return None
+
+
+def target_error(
+    code: str,
+    message: str,
+    hint: str,
+    *,
+    line: int | None = None,
+    column: int | None = None,
+    length: int | None = None,
+) -> Diagnostic:
+    """An error that blocks one target only."""
+
+    return Diagnostic(
+        code=code,
+        severity=Severity.ERROR,
+        message=message,
+        line=line,
+        column=column,
+        hint=hint,
+        length=length,
+    )

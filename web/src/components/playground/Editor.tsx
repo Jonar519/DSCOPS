@@ -11,6 +11,7 @@
  */
 import { motion } from "motion/react";
 import { useEffect, useMemo, useRef, useState, type KeyboardEvent } from "react";
+import { MAX_SOURCE_LENGTH } from "@/lib/catalog";
 import { highlight, TOKEN_CLASS } from "@/lib/highlight";
 import type { Diagnostic, Severity } from "@/lib/types";
 
@@ -155,7 +156,7 @@ export function Editor({ value, onChange, diagnostics, focus }: EditorProps) {
               return (
                 <span
                   key={`${d.code}-${i}`}
-                  className={`squiggle squiggle-${d.severity} absolute h-[4px]`}
+                  className={`squiggle squiggle-${d.severity} absolute h-1`}
                   style={{
                     top: PAD_Y + (d.line as number) * LINE_HEIGHT - 4,
                     left: `calc(${PAD_X}px + ${start}ch)`,
@@ -178,12 +179,13 @@ export function Editor({ value, onChange, diagnostics, focus }: EditorProps) {
           onSelect={updateCursorLine}
           onScroll={(e) => setScroll({ top: e.currentTarget.scrollTop, left: e.currentTarget.scrollLeft })}
           spellCheck={false}
+          maxLength={MAX_SOURCE_LENGTH}
           autoCapitalize="off"
           autoComplete="off"
           autoCorrect="off"
           aria-label="Código DSCOPS"
           wrap="off"
-          className="scroll-thin absolute inset-0 h-full w-full resize-none overflow-auto whitespace-pre bg-transparent text-transparent caret-amber outline-none selection:bg-amber/30"
+          className="scroll-thin absolute inset-0 h-full w-full resize-none overflow-auto whitespace-pre bg-transparent text-transparent caret-brand outline-none selection:bg-brand/30"
           style={{ padding: `${PAD_Y}px ${PAD_X}px`, lineHeight: `${LINE_HEIGHT}px`, tabSize: 2 }}
         />
       </div>

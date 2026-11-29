@@ -7,18 +7,22 @@ import { SAMPLES } from "@/lib/samples";
 import type { Health, Target } from "@/lib/types";
 import { IconCheck, IconChevron } from "../ui/Icons";
 
-export function SamplePicker({ value, onChange }: { value: string; onChange: (id: string) => void }) {
+/** Menú para cargar una plantilla en el documento abierto. */
+export function SamplePicker({ onChange }: { onChange: (id: string) => void }) {
   return (
     <label className="relative inline-flex items-center">
-      <span className="sr-only">Cargar un ejemplo</span>
+      <span className="sr-only">Cargar una plantilla</span>
       <select
-        value={value}
-        onChange={(e) => onChange(e.target.value)}
-        className="appearance-none rounded-md border border-line bg-ink pl-3 pr-8 py-1.5 text-xs text-paper transition-colors hover:border-pencil"
+        value=""
+        onChange={(e) => e.target.value && onChange(e.target.value)}
+        className="appearance-none rounded-md border border-line bg-ink py-1.5 pl-3 pr-8 text-xs text-paper transition-colors hover:border-pencil"
       >
+        <option value="" disabled>
+          Cargar plantilla…
+        </option>
         {SAMPLES.map((s) => (
           <option key={s.id} value={s.id}>
-            Ejemplo: {s.label}
+            {s.label}
           </option>
         ))}
       </select>
@@ -52,12 +56,12 @@ export function TargetPicker({
             whileTap={{ scale: 0.95 }}
             title={`${t.description}${t.aliases.length ? ` (alias: ${t.aliases.join(", ")})` : ""}`}
             className={`inline-flex items-center gap-1.5 rounded-md border px-2.5 py-1.5 text-xs transition-colors ${
-              on ? "border-amber/60 bg-amber/10 text-paper" : "border-line text-pencil hover:border-pencil hover:text-paper"
+              on ? "border-brand/60 bg-brand/10 text-paper" : "border-line text-pencil hover:border-pencil hover:text-paper"
             }`}
           >
             <span
               className={`grid size-3.5 place-items-center rounded-sm border transition-colors ${
-                on ? "border-amber bg-amber text-ink-deep" : "border-pencil/50"
+                on ? "border-brand bg-brand text-ink-deep" : "border-pencil/50"
               }`}
             >
               {on && <IconCheck size={10} strokeWidth={3.5} />}
@@ -72,7 +76,7 @@ export function TargetPicker({
 
 export function ApiStatus({ health }: { health: Health | null | "offline" }) {
   const offline = health === "offline";
-  const label = health === null ? "Conectando con la API…" : offline ? "API sin conexión" : `API v${health.version}`;
+  const label = health === null ? "Conectando…" : offline ? "Sin conexión" : `API v${health.version}`;
   return (
     <span className="inline-flex items-center gap-2 text-xs text-pencil" role="status">
       <span className="relative flex size-2">

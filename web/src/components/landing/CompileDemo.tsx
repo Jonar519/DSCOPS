@@ -88,9 +88,10 @@ export function CompileDemo() {
   const showOutput = step.kind === "output";
 
   return (
-    <Frame label="app.dscops" className="overflow-hidden">
+    <Frame label="app.dscops">
+      <div className="overflow-hidden rounded-lg">
       {/* Código fuente */}
-      <div className="h-[310px] overflow-hidden px-4 pb-3 pt-5">
+      <div className="h-77.5 overflow-hidden px-4 pb-3 pt-5">
         <Code source={typed} language="dscops" caret={step.kind === "typing"} />
       </div>
 
@@ -107,8 +108,8 @@ export function CompileDemo() {
               <motion.span
                 className="grid size-4 shrink-0 place-items-center rounded-full border"
                 animate={{
-                  borderColor: done ? "#5fd3a0" : active ? "#f2b33d" : "#1f4470",
-                  backgroundColor: done ? "rgba(95,211,160,0.15)" : "rgba(0,0,0,0)",
+                  borderColor: done ? "#2dd4a7" : active ? "#7cc4ff" : "#1d4066",
+                  backgroundColor: done ? "rgba(45,212,167,0.15)" : "rgba(0,0,0,0)",
                 }}
                 transition={{ duration: 0.25 }}
               >
@@ -118,7 +119,7 @@ export function CompileDemo() {
               {active && (
                 <motion.span
                   layoutId="demo-stage"
-                  className="absolute inset-x-0 bottom-0 h-0.5 bg-amber"
+                  className="absolute inset-x-0 bottom-0 h-0.5 bg-sky"
                   transition={{ type: "spring", stiffness: 500, damping: 40 }}
                 />
               )}
@@ -128,7 +129,7 @@ export function CompileDemo() {
       </ol>
 
       {/* Resultado */}
-      <div className="relative h-[250px] overflow-hidden">
+      <div className="relative h-62.5 overflow-hidden">
         <AnimatePresence mode="wait">
           {showOutput ? (
             <motion.div
@@ -169,6 +170,7 @@ export function CompileDemo() {
             </motion.p>
           )}
         </AnimatePresence>
+      </div>
       </div>
     </Frame>
   );

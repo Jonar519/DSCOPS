@@ -6,13 +6,15 @@ use case, serialize the result. No compiler logic lives here.
 
 from __future__ import annotations
 
-from pathlib import Path
+import os
 
 from fastapi import APIRouter, FastAPI
-from fastapi.responses import FileResponse, RedirectResponse
+from fastapi.responses import RedirectResponse
 
 from dscops import __version__
 from dscops.app import check_source, compile_source, target_infos
+from dscops.interfaces.api.projects import install_error_handlers
+from dscops.interfaces.api.projects import router as projects_router
 from dscops.interfaces.api.schemas import (
     ArtifactModel,
     CheckResponse,
@@ -20,25 +22,41 @@ from dscops.interfaces.api.schemas import (
     CompileResponse,
     DiagnosticModel,
     HealthResponse,
+    SkippedTargetModel,
     SourceRequest,
     TargetModel,
 )
 
-_STATIC_DIR = Path(__file__).with_name("static")
 _API_DESCRIPTION = """
 Compilador declarativo de infraestructura con análisis de seguridad.
 
 - `POST /v1/check`: valida sintaxis, semántica y reglas de seguridad.
 - `POST /v1/compile`: valida y genera Docker Compose, Kubernetes, GitHub Actions o Terraform.
 - `GET /v1/targets`: backends disponibles.
+- `/v1/workspace`, `/v1/projects/...`: proyectos, documentos e historial (cabecera `X-Workspace-Id`).
+- `GET /v1/storage`: modo de almacenamiento (memoria, PostgreSQL o degradado).
 - `GET /docs`: documentación OpenAPI interactiva.
-- `GET /playground`: editor web de prueba.
 
 Los errores del usuario devuelven HTTP 200 con `ok: false` y diagnósticos.
+Un problema propio de un destino (p. ej. un nombre que Kubernetes no acepta) omite solo
+ese destino: va en `skipped` y el resto se genera.
 Los errores de formato de la petición devuelven HTTP 422.
 """.strip()
 
+
+def _servers() -> list[dict[str, str]] | None:
+    """Public prefix under which the API is reachable, so Swagger's "Try it out" hits the right URL.
+
+    On Vercel the API lives under ``/api`` of the shared domain (the prefix is stripped before
+    FastAPI sees the request). Elsewhere set ``DSCOPS_API_PREFIX`` if a proxy adds one.
+    """
+
+    prefix = os.environ.get("DSCOPS_API_PREFIX") or ("/api" if os.environ.get("VERCEL") else "")
+    return [{"url": prefix}] if prefix else None
+
+
 app = FastAPI(
+    servers=_servers(),
     title="DSCOPS API",
     version=__version__,
     description=_API_DESCRIPTION,
@@ -50,7 +68,7 @@ router = APIRouter(prefix="/v1")
 
 @app.get("/", include_in_schema=False)
 def root() -> RedirectResponse:
-    return RedirectResponse(url="/playground", status_code=307)
+    return RedirectResponse(url="/docs", status_code=307)
 
 
 @app.get("/health", response_model=HealthResponse, tags=["health"])
@@ -61,16 +79,6 @@ def health() -> HealthResponse:
 @app.get("/v1/health", response_model=HealthResponse, tags=["health"], include_in_schema=False)
 def health_v1() -> HealthResponse:
     return health()
-
-
-@app.get("/favicon.ico", include_in_schema=False)
-def favicon() -> FileResponse:
-    return FileResponse(_STATIC_DIR / "favicon.svg", media_type="image/svg+xml")
-
-
-@app.get("/playground", include_in_schema=False)
-def playground() -> FileResponse:
-    return FileResponse(_STATIC_DIR / "playground.html", media_type="text/html")
 
 
 @router.get("/targets", response_model=list[TargetModel], tags=["compiler"])
@@ -102,7 +110,7 @@ def check(request: SourceRequest) -> CheckResponse:
 def compile_source_endpoint(request: CompileRequest) -> CompileResponse:
     """Validate and compile a source file into the requested targets."""
 
-    result = compile_source(request.source, request.targets)
+    result = compile_source(request.source, request.targets, strict=request.strict)
     return CompileResponse(
         ok=result.ok,
         diagnostics=[DiagnosticModel.from_domain(item) for item in result.diagnostics],
@@ -111,7 +119,16 @@ def compile_source_endpoint(request: CompileRequest) -> CompileResponse:
             for artifact in result.artifacts
         ],
         targets=list(result.targets),
+        skipped=[
+            SkippedTargetModel(
+                target=item.target,
+                diagnostics=[DiagnosticModel.from_domain(d) for d in item.diagnostics],
+            )
+            for item in result.skipped
+        ],
     )
 
 
 app.include_router(router)
+app.include_router(projects_router)
+install_error_handlers(app)

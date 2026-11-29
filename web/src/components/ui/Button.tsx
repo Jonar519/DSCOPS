@@ -7,8 +7,8 @@ import type { ReactNode } from "react";
 type Variant = "primary" | "secondary" | "ghost";
 
 const VARIANT: Record<Variant, string> = {
-  // Ámbar: la única acción principal de cada pantalla.
-  primary: "bg-amber text-ink-deep hover:bg-[#f7c25c] shadow-[0_8px_24px_-10px_rgb(242_179_61/0.7)]",
+  // Verde sello: la única acción principal de cada pantalla.
+  primary: "bg-brand text-ink-deep hover:bg-brand-strong shadow-[0_8px_24px_-10px_rgb(45_212_167/0.6)]",
   secondary: "border border-line bg-ink-deep/70 text-paper hover:border-pencil",
   ghost: "text-pencil hover:text-paper hover:bg-ink-soft",
 };

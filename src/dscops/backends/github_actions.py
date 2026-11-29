@@ -6,12 +6,19 @@ from typing import Any
 
 from dscops.backends._yaml import dump_yaml
 from dscops.backends.base import Artifact
+from dscops.domain.diagnostics import Diagnostic
 from dscops.domain.model import InfraModel
 
 
 class GitHubActionsBackend:
     name = "github-actions"
     description = "GitHub Actions workflow (.github/workflows/dscops.yml)"
+
+    def validate(self, model: InfraModel) -> list[Diagnostic]:
+        # The workflow does not embed resource names or secrets, so nothing in the
+        # model can break it. Add checks here when it starts using them
+        # (job ids: letter or "_" first, then [A-Za-z0-9_-]).
+        return []
 
     def generate(self, model: InfraModel) -> list[Artifact]:
         workflow = _workflow(model)

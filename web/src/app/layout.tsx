@@ -1,4 +1,4 @@
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
 import { IBM_Plex_Mono, IBM_Plex_Sans } from "next/font/google";
 import "./globals.css";
 
@@ -14,11 +14,23 @@ const plexMono = IBM_Plex_Mono({
   variable: "--font-plex-mono",
 });
 
+const DESCRIPTION =
+  "Compilador declarativo de infraestructura con análisis de seguridad. Genera Docker Compose, Kubernetes, GitHub Actions y Terraform.";
+
+// Vercel define VERCEL_PROJECT_PRODUCTION_URL sin protocolo.
+const SITE_URL = process.env.VERCEL_PROJECT_PRODUCTION_URL
+  ? `https://${process.env.VERCEL_PROJECT_PRODUCTION_URL}`
+  : "http://localhost:3000";
+
 export const metadata: Metadata = {
+  metadataBase: new URL(SITE_URL),
   title: { default: "DSCOPS", template: "%s · DSCOPS" },
-  description:
-    "Compilador declarativo de infraestructura con análisis de seguridad. Genera Docker Compose, Kubernetes, GitHub Actions y Terraform.",
+  description: DESCRIPTION,
+  openGraph: { type: "website", siteName: "DSCOPS", locale: "es_ES", title: "DSCOPS", description: DESCRIPTION },
+  twitter: { card: "summary", title: "DSCOPS", description: DESCRIPTION },
 };
+
+export const viewport: Viewport = { themeColor: "#0b2340" };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (

@@ -4,6 +4,9 @@
  */
 import type { Severity, Target } from "./types";
 
+/** Espejo de MAX_SOURCE_LENGTH en src/dscops/app/compiler.py: la API rechaza más. */
+export const MAX_SOURCE_LENGTH = 100_000;
+
 export interface Rule {
   code: string;
   severity: Severity;

@@ -7,7 +7,7 @@ import logging
 import pytest
 
 from dscops.app import MAX_SOURCE_LENGTH, check_source, compile_source, compiler, targets
-from dscops.domain.diagnostics import Severity
+from dscops.domain.diagnostics import Diagnostic, Severity
 from dscops.domain.model import InfraModel
 
 
@@ -80,12 +80,6 @@ def test_source_size_limit() -> None:
     assert result.diagnostics[0].code == "CFG003"
 
 
-def test_empty_source_compiles_to_empty_artifacts() -> None:
-    result = compile_source("", ["compose"])
-    assert result.ok is True
-    assert result.artifacts[0].path == "compose.yaml"
-
-
 def test_backend_failure_is_reported(
     monkeypatch: pytest.MonkeyPatch,
     valid_source: str,
@@ -95,6 +89,9 @@ def test_backend_failure_is_reported(
         name = "broken"
         description = "broken"
 
+        def validate(self, model: InfraModel) -> list[Diagnostic]:
+            return []
+
         def generate(self, model: InfraModel) -> list[object]:
             raise RuntimeError("boom")
 
@@ -103,7 +100,9 @@ def test_backend_failure_is_reported(
         result = compile_source(valid_source, ["compose"])
     assert result.ok is False
     assert result.artifacts == ()
-    diagnostic = next(item for item in result.diagnostics if item.code == "GEN001")
+    assert [item.target for item in result.skipped] == ["compose"]
+    diagnostic = result.skipped[0].diagnostics[0]
+    assert diagnostic.code == "GEN001"
     assert "boom" in diagnostic.message
     assert "boom" in caplog.text
 
@@ -114,6 +113,9 @@ def test_backend_with_no_artifacts_is_reported(
     class EmptyBackend:
         name = "empty"
         description = "empty"
+
+        def validate(self, model: InfraModel) -> list[Diagnostic]:
+            return []
 
         def generate(self, model: InfraModel) -> list[object]:
             return []
@@ -158,3 +160,45 @@ def test_analyze_yields_iterator() -> None:
     analysis = compiler.analyze('service api { image: "x:1" }')
     assert isinstance(analysis.diagnostics, tuple)
     assert isinstance(analysis.model, InfraModel)
+
+
+def test_empty_source_does_not_generate_empty_artifacts() -> None:
+    result = compile_source("", ["compose"])
+    assert result.ok is False
+    assert result.artifacts == ()
+    assert any(diagnostic.code == "GEN002" for diagnostic in result.diagnostics)
+
+
+# Nombre válido en el DSL y en Compose/Terraform, pero no en Kubernetes (RFC 1123).
+_UNDERSCORE_NAME = 'service My_API { image: "nginx:1.27" user: "10001:10001" resources: { cpu: "1", memory: "1Gi" } }'
+
+
+def test_target_problem_skips_only_that_target() -> None:
+    result = compile_source(_UNDERSCORE_NAME, ["compose", "kubernetes", "terraform"])
+    assert result.ok is False
+    assert [item.target for item in result.skipped] == ["kubernetes"]
+    assert result.skipped[0].diagnostics[0].code == "K8S001"
+    assert {artifact.path for artifact in result.artifacts} == {"compose.yaml", "terraform/main.tf"}
+
+
+def test_all_targets_skipped_returns_no_artifacts() -> None:
+    result = compile_source(_UNDERSCORE_NAME, ["kubernetes"])
+    assert result.ok is False
+    assert result.artifacts == ()
+    assert len(result.skipped) == 1
+
+
+def test_non_strict_lets_security_errors_through() -> None:
+    source = 'service api { image: "x:1" env: { DB_PASSWORD: "admin123" } }'
+    assert compile_source(source, ["compose"]).artifacts == ()
+
+    relaxed = compile_source(source, ["compose"], strict=False)
+    assert relaxed.ok is True
+    assert relaxed.artifacts
+    assert any(item.code == "SEC001" for item in relaxed.diagnostics)
+
+
+def test_non_strict_still_blocks_semantic_errors() -> None:
+    result = compile_source('service a { image: "x:1" }\na -> a\n', ["compose"], strict=False)
+    assert result.ok is False
+    assert result.artifacts == ()

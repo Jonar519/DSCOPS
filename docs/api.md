@@ -10,7 +10,6 @@ uvicorn dscops.interfaces.api.app:app --reload
 
 - OpenAPI/Swagger: <http://127.0.0.1:8000/docs>
 - ReDoc: <http://127.0.0.1:8000/redoc>
-- Playground: <http://127.0.0.1:8000/playground>
 - Health: <http://127.0.0.1:8000/health>
 
 ## Endpoints
@@ -95,8 +94,33 @@ curl -s http://127.0.0.1:8000/v1/compile \
 }
 ```
 
-Si hay errores, `artifacts` es `[]` aunque algunos backends pudieran generar
-contenido: la compilación es atómica.
+Si hay errores de sintaxis o semántica, `artifacts` es `[]`. Un problema propio de un
+destino (p. ej. un nombre que Kubernetes rechaza) omite solo ese destino: aparece en
+`skipped` con sus diagnósticos y el resto se genera. `ok` es `true` cuando se generaron
+todos los destinos pedidos.
+
+`strict` (por defecto `true`): con `false`, los errores de las reglas de seguridad se
+informan pero no bloquean la generación.
+
+## Workspace: proyectos, documentos e historial
+
+Todas las rutas llevan la cabecera `X-Workspace-Id` (22–64 caracteres `A-Za-z0-9_-`, la genera
+el cliente). Sin ella o con un valor inválido, 422.
+
+| Método y ruta | Qué hace |
+|---|---|
+| `GET /v1/workspace` | árbol de proyectos con sus documentos (sin contenido), límites y modo de almacenamiento |
+| `POST /v1/projects` `{name}` | crea un proyecto (201) |
+| `PATCH /v1/projects/{id}` `{name}` | renombra |
+| `DELETE /v1/projects/{id}` | borra el proyecto, sus documentos y su historial (204) |
+| `POST /v1/projects/{id}/documents` `{name, source}` | crea un documento (201); añade `.dscops` si falta |
+| `GET/PATCH/DELETE /v1/projects/{id}/documents/{doc}` | lee, actualiza (`name` y/o `source`) o borra |
+| `POST /v1/projects/{id}/documents/{doc}/versions` `{label}` | guarda una versión; `created: false` si no cambió |
+| `GET /v1/projects/{id}/documents/{doc}/versions[/{version}]` | lista (más reciente primero) o devuelve una versión |
+| `GET /v1/storage` · `POST /v1/storage/sync` | modo `memory` / `postgres` / `degraded` y reenvío de la cola |
+
+Errores: 404 no existe, 409 límite alcanzado, 422 entrada inválida, 503 base de datos no
+disponible. Los mensajes nunca incluyen la cadena de conexión.
 
 ## Reglas de error
 
@@ -137,15 +161,8 @@ servidor ignore silenciosamente.
 
 ## Playground
 
-`/playground` es HTML/CSS/JS sin dependencias externas. Llama a los mismos
-endpoints y permite:
-
-- editar el DSL con numeración de líneas;
-- cargar un ejemplo seguro o uno inseguro;
-- validar y compilar;
-- seleccionar targets;
-- ver diagnósticos y saltar a la línea;
-- copiar o descargar cada artefacto.
+La API no sirve HTML. El playground vive en [`web/`](../web/README.md) (Next.js) y
+llama a estos mismos endpoints a través de un rewrite `/api/*`.
 
 ## Docker
 
@@ -158,6 +175,7 @@ El contenedor corre como UID 10001 y expone `/health` para el `HEALTHCHECK`.
 
 ## Integración
 
-No hay estado en el servidor: cada petición es independiente. Para producción,
-pon la API detrás de un proxy con TLS y limita el tamaño del cuerpo a nivel de
-proxy además del límite de Pydantic.
+Las rutas de compilación (`/v1/check`, `/v1/compile`) no guardan nada: cada petición es
+independiente. Las de proyectos guardan a través de `storage/` (memoria o PostgreSQL). Para
+producción, pon la API detrás de un proxy con TLS, limita el tamaño del cuerpo y aplica rate
+limiting a nivel de plataforma además del límite de Pydantic.

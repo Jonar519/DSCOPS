@@ -16,7 +16,7 @@ from dscops.backends.compose import ComposeBackend
 from dscops.backends.github_actions import GitHubActionsBackend
 from dscops.backends.kubernetes import KubernetesBackend
 from dscops.backends.terraform import TerraformBackend
-from dscops.domain.model import Database, InfraModel, Resources, Service
+from dscops.domain.model import Database, EnvValue, InfraModel, Resources, Service
 from dscops.shared.values import normalize_storage_size
 
 
@@ -264,3 +264,82 @@ def test_artifacts_paths_are_relative(model: InfraModel) -> None:
         assert artifacts
         assert all(not artifact.path.startswith("/") for artifact in artifacts)
         assert all(artifact.content for artifact in artifacts)
+
+
+def test_compose_escapes_dollar_signs() -> None:
+    model = InfraModel(
+        services=(
+            Service(
+                name="api",
+                image="x:1",
+                env={"K": EnvValue(value="a$b${c}")},
+                command="echo $HOME",
+            ),
+        ),
+        databases=(),
+        links=(),
+    )
+    content = ComposeBackend().generate(model)[0].content
+    definition = yaml.safe_load(content)["services"]["api"]
+    assert definition["environment"]["K"] == "a$$b$${c}"
+    assert definition["command"] == ["sh", "-c", "echo $$HOME"]
+
+
+def _services(*pairs: tuple[str, int, bool, int]) -> InfraModel:
+    return InfraModel(
+        services=tuple(
+            Service(name=name, image="x:1", port=port, public=public, replicas=replicas)
+            for name, port, public, replicas in pairs
+        )
+    )
+
+
+def test_compose_detects_published_port_conflicts() -> None:
+    backend = ComposeBackend()
+    clash = backend.validate(_services(("a", 80, True, 1), ("b", 80, True, 1)))
+    assert [item.code for item in clash] == ["CMP001"]
+    # Un puerto privado no se publica, y las réplicas ocupan un rango.
+    assert backend.validate(_services(("a", 80, True, 1), ("b", 80, False, 1))) == []
+    assert backend.validate(_services(("a", 80, True, 3), ("b", 82, True, 1)))[0].code == "CMP001"
+
+
+def test_kubernetes_rejects_non_dns_names() -> None:
+    backend = KubernetesBackend()
+    assert backend.validate(_services(("web-api", 80, False, 1))) == []
+    for bad in ("My_API", "Api", "9lives", "x" * 56):
+        assert [item.code for item in backend.validate(_services((bad, 80, False, 1)))] == [
+            "K8S001"
+        ]
+
+
+def test_terraform_detects_colliding_and_invalid_names() -> None:
+    backend = TerraformBackend()
+    assert backend.validate(_services(("api", 80, False, 1), ("worker", 80, False, 1))) == []
+    collision = backend.validate(_services(("api", 80, False, 1), ("Api", 81, False, 1)))
+    assert [item.code for item in collision] == ["TF001"]
+    leading = backend.validate(_services(("_hidden", 80, False, 1)))
+    assert [item.code for item in leading] == ["TF002"]
+
+
+def test_github_actions_has_nothing_target_specific_to_reject() -> None:
+    assert GitHubActionsBackend().validate(_services(("My_API", 80, True, 1))) == []
+
+
+def test_terraform_maps_user_cpu_and_memory() -> None:
+    model = InfraModel(
+        services=(
+            Service(
+                name="api",
+                image="x:1",
+                user="2000:2000",
+                resources=Resources(cpu="500m", memory="256Mi"),
+            ),
+            Service(name="bare", image="x:1"),
+        )
+    )
+    content = TerraformBackend().generate(model)[0].content
+    assert 'user     = "2000:2000"' in content
+    assert 'cpus       = "0.5"' in content
+    assert "memory     = 256" in content
+    # Sin user en el DSL, igual que Compose: nunca root por omisión.
+    assert 'user     = "10001:10001"' in content

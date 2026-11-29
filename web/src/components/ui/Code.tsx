@@ -36,7 +36,7 @@ export function Code({
                 <span key={j} className={TOKEN_CLASS[t.type]}>{t.text}</span>
               ))}
               {caret && i === lines.length - 1 && (
-                <span className="ml-px inline-block h-[1.1em] w-[0.55em] translate-y-[0.2em] animate-blink bg-amber" />
+                <span className="ml-px inline-block h-[1.1em] w-[0.55em] translate-y-[0.2em] animate-blink bg-brand" />
               )}
             </span>
           </div>

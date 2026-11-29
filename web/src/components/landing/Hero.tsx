@@ -17,7 +17,7 @@ export function Hero() {
     <section className="mx-auto grid max-w-6xl items-center gap-14 px-5 pb-24 pt-16 lg:grid-cols-[1fr_minmax(0,500px)] lg:pt-24">
       <div className="max-w-xl">
         <motion.p {...enter(0)} className="mb-6 font-mono text-sm text-pencil">
-          <span className="text-amber">$</span> dscops build app.dscops --target compose,k8s
+          <span className="text-brand">$</span> dscops build app.dscops --target compose,k8s
         </motion.p>
 
         <motion.h1
@@ -27,7 +27,7 @@ export function Hero() {
           Escribe la infraestructura una vez. Compílala segura.
         </motion.h1>
 
-        <motion.p {...enter(0.16)} className="mt-6 max-w-[34rem] text-lg leading-relaxed text-pencil">
+        <motion.p {...enter(0.16)} className="mt-6 max-w-136 text-lg leading-relaxed text-pencil">
           DSCOPS es un compilador para un lenguaje declarativo propio. Revisa la sintaxis, la semántica y diez
           reglas de seguridad, y después genera Docker Compose, Kubernetes, GitHub Actions y Terraform.
         </motion.p>

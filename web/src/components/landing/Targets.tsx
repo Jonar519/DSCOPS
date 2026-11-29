@@ -32,10 +32,10 @@ export function Targets() {
         ))}
       </ul>
 
-      <div className="mt-16 flex flex-col items-start justify-between gap-6 rounded-lg border border-amber/30 bg-amber/[0.06] p-8 sm:flex-row sm:items-center">
+      <div className="mt-16 flex flex-col items-start justify-between gap-6 rounded-lg border border-brand/30 bg-brand/[0.06] p-8 sm:flex-row sm:items-center">
         <div>
           <h3 className="text-2xl font-semibold tracking-tight">Pruébalo con tu propia infraestructura</h3>
-          <p className="mt-2 text-pencil">El playground usa la misma API que el CLI. No guarda nada.</p>
+          <p className="mt-2 text-pencil">Sin registro: tus proyectos se guardan en este navegador. El playground usa la misma API que el CLI.</p>
         </div>
         <LinkButton href="/playground" variant="primary" className="shrink-0 px-5 py-2.5">
           <IconPlay size={14} /> Abrir el playground

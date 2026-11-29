@@ -7,10 +7,10 @@ export function Rules() {
     <Section
       id="reglas"
       title="Diez reglas de seguridad"
-      intro="Se ejecutan sobre el modelo intermedio en cada validación. Los errores impiden generar archivos; las advertencias y los avisos no."
+      intro="Se ejecutan sobre el modelo intermedio en cada validación. Los errores de seguridad bloquean la generación (puedes desactivarlo), las advertencias y los avisos nunca. Cada regla está explicada en la documentación."
     >
       <div className="overflow-x-auto rounded-lg border border-line bg-ink-deep/70">
-        <table className="w-full min-w-[640px] text-left text-[15px]">
+        <table className="w-full min-w-160 text-left text-[15px]">
           <thead className="border-b border-line text-sm text-pencil">
             <tr>
               <th className="px-5 py-3 font-medium">Código</th>

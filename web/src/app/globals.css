@@ -1,30 +1,39 @@
 @import "tailwindcss";
 
 /*
- * Sistema visual: "plano técnico" (blueprint).
- * DSCOPS describe infraestructura como un plano; la interfaz lo refleja con
- * fondo azul de plano, retícula fina y marcas de registro en las esquinas.
+ * Sistema visual: "plano verificado".
+ * DSCOPS convierte una descripción en un plano de infraestructura y lo sella solo si es seguro.
+ * La interfaz lo refleja: fondo azul de plano con retícula y un color de «verificado».
  *
- * Cada color tiene un nombre que dice para qué sirve:
- *   ink    fondo azul de plano        paper  texto principal
- *   pencil texto secundario           line   bordes y retícula
- *   amber  acción principal / warning pass   todo correcto
- *   fail   errores                    sky    avisos / propiedades
+ * Psicología del color: cada tono tiene un único significado, nunca dos.
+ *   ink    azul noche: confianza, estabilidad, rigor técnico (fondo)
+ *   paper  / pencil: texto principal y secundario
+ *   brand  verde sello: «verificado», la acción principal y la identidad (compilar, seleccionado)
+ *   pass   lo mismo que brand: todo correcto
+ *   amber  advertencia: precaución. Solo avisos, nunca acciones
+ *   fail   error: peligro, bloquea
+ *   sky    información y progreso: neutro, no pide nada
+ *   violet secretos (secret(...)): lo que no se ve
  */
 @theme {
-  --color-ink: #0b2340;
-  --color-ink-deep: #071a30;
-  --color-ink-soft: #0f2d52;
-  --color-line: #1f4470;
-  --color-line-soft: #173a62;
-  --color-paper: #eaf1f8;
-  --color-pencil: #8fa9c6;
-  --color-amber: #f2b33d;
-  --color-pass: #5fd3a0;
+  --color-ink: #0a1c30;
+  --color-ink-deep: #061424;
+  --color-ink-soft: #102a45;
+  --color-line: #1d4066;
+  --color-line-soft: #153455;
+  --color-paper: #e8f0f7;
+  --color-pencil: #8aa4bf;
+
+  --color-brand: #2dd4a7;
+  --color-brand-strong: #5eebc3;
+  --color-pass: #2dd4a7;
+  --color-amber: #f5b83d;
   --color-fail: #ff6b6b;
   --color-sky: #7cc4ff;
 
-  --color-code-string: #a6e3c4;
+  /* Resaltado de código: sin reutilizar los colores de estado. */
+  --color-code-keyword: #5eebc3;
+  --color-code-string: #e6d3a3;
   --color-code-number: #f5a97f;
   --color-code-func: #c9a7ff;
 
@@ -51,10 +60,10 @@ body {
   @apply bg-ink font-sans text-paper antialiased;
   /* Retícula de plano: líneas mayores cada 120px, menores cada 24px. */
   background-image:
-    linear-gradient(to right, rgb(31 68 112 / 0.55) 1px, transparent 1px),
-    linear-gradient(to bottom, rgb(31 68 112 / 0.55) 1px, transparent 1px),
-    linear-gradient(to right, rgb(31 68 112 / 0.22) 1px, transparent 1px),
-    linear-gradient(to bottom, rgb(31 68 112 / 0.22) 1px, transparent 1px);
+    linear-gradient(to right, rgb(29 64 102 / 0.55) 1px, transparent 1px),
+    linear-gradient(to bottom, rgb(29 64 102 / 0.55) 1px, transparent 1px),
+    linear-gradient(to right, rgb(29 64 102 / 0.22) 1px, transparent 1px),
+    linear-gradient(to bottom, rgb(29 64 102 / 0.22) 1px, transparent 1px);
   background-size:
     120px 120px,
     120px 120px,
@@ -64,12 +73,36 @@ body {
 }
 
 ::selection {
-  background: rgb(242 179 61 / 0.35);
+  background: rgb(45 212 167 / 0.3);
 }
 
 :focus-visible {
-  outline: 2px solid var(--color-amber);
+  outline: 2px solid var(--color-brand);
   outline-offset: 2px;
+}
+
+/* Barras de scroll de toda la página: finas y del color del plano, no el gris del sistema. */
+* {
+  scrollbar-width: thin;
+  scrollbar-color: var(--color-line) transparent;
+}
+html {
+  scrollbar-color: var(--color-line) var(--color-ink-deep);
+}
+/* Safari y navegadores sin scrollbar-color. */
+@supports not (scrollbar-color: auto) {
+  ::-webkit-scrollbar {
+    width: 10px;
+    height: 10px;
+  }
+  ::-webkit-scrollbar-track {
+    background: var(--color-ink-deep);
+  }
+  ::-webkit-scrollbar-thumb {
+    background: var(--color-line);
+    border: 2px solid var(--color-ink-deep);
+    border-radius: 999px;
+  }
 }
 
 /* Barras de scroll discretas en paneles de código. */

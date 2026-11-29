@@ -139,7 +139,7 @@ def test_build_rejects_unsafe_artifact_path(
     file.write_text(valid_source, encoding="utf-8")
     out = tmp_path / "dist"
 
-    def fake_compile(source: str, targets: list[str]) -> CompileResult:
+    def fake_compile(source: str, targets: list[str], *, strict: bool = True) -> CompileResult:
         return CompileResult(ok=True, artifacts=(Artifact("../escape.txt", "boom"),))
 
     monkeypatch.setattr(cli, "compile_source", fake_compile)

@@ -633,7 +633,18 @@ def build_model(ast: SourceFile) -> SemanticResult:
                     length=len(statement.target),
                 )
             )
-        if statement.source in declared and statement.target in declared:
+        if statement.source == statement.target and statement.source in declared:
+            diagnostics.append(
+                _error(
+                    "SEM006",
+                    f"'{statement.source}' no puede depender de sí mismo",
+                    line=statement.location.line,
+                    column=statement.location.column,
+                    hint="elimina el link o apunta a otro recurso",
+                    length=len(statement.source),
+                )
+            )
+        elif statement.source in declared and statement.target in declared:
             links.append(
                 Link(
                     source=statement.source,

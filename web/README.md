@@ -1,7 +1,7 @@
 # DSCOPS Web (Next.js)
 
 Frontend de DSCOPS hecho con **Next.js (App Router) + TypeScript + Tailwind CSS + Motion**.
-Reemplaza al antiguo `playground.html`. Tiene dos páginas:
+Es el único frontend del proyecto (el antiguo `playground.html` se eliminó). Tiene dos páginas:
 
 | Ruta | Qué es |
 |---|---|
@@ -27,8 +27,9 @@ npm run dev                    # http://localhost:3000
 ```
 
 Si la API está en otra URL, copia `.env.example` a `.env.local` y cambia `DSCOPS_API_URL`.
+En Vercel no hace falta: `vercel.json` enruta `/api` a la API (ver `docs/deploy.md`).
 
-Para producción: `npm run build` y luego `npm start`.
+Para producción: `npm run build` y luego `npm start`. Despliegue en Vercel: [`docs/deploy.md`](../docs/deploy.md).
 
 ## Cómo se conecta con la API
 
@@ -83,13 +84,18 @@ Si quieres saber qué pasa al pulsar "Compilar", empieza por `hooks/useCompiler.
 
 ## Diseño
 
-Estilo "plano técnico": fondo azul con retícula y marcas de registro en las
-esquinas de los paneles (`components/ui/Frame.tsx`). Tipografía IBM Plex Sans y
-IBM Plex Mono. Los colores tienen nombres por su función en `globals.css`:
+Estilo "plano verificado": fondo azul de plano con retícula y marcas de registro en las
+esquinas de los paneles (`components/ui/Frame.tsx`). Tipografía IBM Plex Sans y IBM Plex Mono.
+Cada color tiene **un solo significado** (definidos en `globals.css`):
 
-| Token | Uso |
+| Token | Significado |
 |---|---|
-| `ink` | fondo |
+| `ink` | fondo azul noche: confianza y rigor |
 | `paper` / `pencil` | texto principal / secundario |
-| `amber` | acción principal y advertencias |
-| `fail` / `pass` / `sky` | errores / correcto / avisos |
+| `brand` (= `pass`) | verde sello: «verificado», la acción principal, lo seleccionado |
+| `amber` | advertencia, nunca una acción |
+| `fail` | error: bloquea |
+| `sky` | información y progreso |
+| `code-*` | resaltado de código (palabras clave, textos, números, `secret(...)` en violeta) |
+
+Regla: si añades un color, que signifique una cosa. No uses `amber` ni `fail` para decorar.

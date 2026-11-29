@@ -177,6 +177,23 @@ mypy src
 
 ## Severidades
 
-- `ERROR`: invalida la compilación; no se generan artefactos.
-- `WARNING`: permite compilar, pero el CLI puede fallar con `--strict`.
+- `ERROR`: de sintaxis, semántica o petición, bloquea todos los destinos. Un `ERROR` de una
+  regla de seguridad (SEC001, SEC003) bloquea por defecto; con `strict: false` (API) o
+  `--no-strict` (CLI) se informa y se genera igualmente.
+- `WARNING`: permite compilar, pero `dscops check --strict` puede fallar.
 - `INFO`: recomendación; no bloquea nada.
+
+## Errores propios de un destino
+
+No son reglas de seguridad sino restricciones de formato de cada destino. Un error aquí
+omite **solo ese destino**; los demás se generan y la respuesta lo lista en `skipped`.
+
+| Código | Destino | Qué detecta |
+|---|---|---|
+| `K8S001` | Kubernetes | nombre que no es una etiqueta DNS (RFC 1123) o de más de 55 caracteres |
+| `CMP001` | Compose | dos recursos públicos publican el mismo puerto del host |
+| `TF001` | Terraform | dos nombres generan el mismo recurso (se pasan a minúsculas) |
+| `TF002` | Terraform | nombre que empieza por `_` (Docker no lo acepta) |
+
+GitHub Actions no tiene comprobaciones: su workflow no usa nombres ni secretos del modelo.
+La referencia completa, con ejemplos, está en la página `/lenguaje` del frontend.

@@ -10,7 +10,7 @@ from __future__ import annotations
 import logging
 from dataclasses import dataclass, field
 
-from dscops.analysis import run_rules
+from dscops.analysis import rule_codes, run_rules
 from dscops.backends import (
     Artifact,
     TargetInfo,
@@ -36,11 +36,22 @@ class CheckResult:
 
 
 @dataclass(frozen=True, slots=True)
+class SkippedTarget:
+    """A target that was not generated, with the reasons. Other targets are unaffected."""
+
+    target: str
+    diagnostics: tuple[Diagnostic, ...]
+
+
+@dataclass(frozen=True, slots=True)
 class CompileResult:
+    """``ok`` means every requested target was generated."""
+
     ok: bool
     diagnostics: tuple[Diagnostic, ...] = ()
     artifacts: tuple[Artifact, ...] = ()
     targets: tuple[str, ...] = ()
+    skipped: tuple[SkippedTarget, ...] = ()
 
 
 @dataclass(frozen=True, slots=True)
@@ -98,11 +109,18 @@ def check_source(source: str) -> CheckResult:
     )
 
 
-def compile_source(source: str, targets: list[str]) -> CompileResult:
+def compile_source(source: str, targets: list[str], *, strict: bool = True) -> CompileResult:
     """Compile ``source`` for every requested target.
 
-    Generation is atomic: if any diagnostic is an error, no artifacts are
-    returned. Unknown targets are user errors, not server errors.
+    What blocks generation:
+
+    - Always: syntax, semantic and request errors (there is no valid model).
+    - ``strict=True`` (default): also the errors of the security rules.
+    - With ``strict=False`` security findings are reported but do not block.
+
+    A target-specific problem (for example a name Kubernetes rejects) skips only
+    that target and is listed in ``skipped``; the others are still generated.
+    Unknown targets are user errors, not server errors.
     """
 
     analysis = analyze(source)
@@ -133,35 +151,46 @@ def compile_source(source: str, targets: list[str]) -> CompileResult:
         if canonical not in selected:
             selected.append(canonical)
 
-    if has_errors(diagnostics) or analysis.model is None:
-        return CompileResult(
-            ok=False,
-            diagnostics=tuple(diagnostics),
-            artifacts=(),
-            targets=tuple(selected),
-        )
+    policy_codes = set(rule_codes())
+    blocking = any(
+        item.is_error() and (strict or item.code not in policy_codes) for item in diagnostics
+    )
+    model = analysis.model
+    if blocking or model is None:
+        return CompileResult(ok=False, diagnostics=tuple(diagnostics), targets=tuple(selected))
 
-    artifacts: list[Artifact] = []
-    try:
-        for target in selected:
-            artifacts.extend(get_backend(target).generate(analysis.model))
-    except Exception as error:  # noqa: BLE001 - a backend bug must not crash the API
-        logger.exception("falló el backend %s", target)
+    if not (model.services or model.databases):
         diagnostics.append(
             _diagnostic(
+                "GEN002",
+                "no se generó ningún artefacto",
+                hint="el archivo no declara servicios ni bases de datos",
+            )
+        )
+        return CompileResult(ok=False, diagnostics=tuple(diagnostics), targets=tuple(selected))
+
+    artifacts: list[Artifact] = []
+    skipped: list[SkippedTarget] = []
+    for target in selected:
+        backend = get_backend(target)
+        findings = backend.validate(model)
+        diagnostics.extend(item for item in findings if not item.is_error())
+        errors = tuple(item for item in findings if item.is_error())
+        if errors:
+            skipped.append(SkippedTarget(target=target, diagnostics=errors))
+            continue
+        try:
+            artifacts.extend(backend.generate(model))
+        except Exception as error:  # noqa: BLE001 - a backend bug must not crash the API
+            logger.exception("falló el backend %s", target)
+            failure = _diagnostic(
                 "GEN001",
                 f"falló un backend al generar artefactos: {error}",
                 hint="revisa el modelo o reporta el error con el archivo .dscops",
             )
-        )
-        return CompileResult(
-            ok=False,
-            diagnostics=tuple(diagnostics),
-            artifacts=(),
-            targets=tuple(selected),
-        )
+            skipped.append(SkippedTarget(target=target, diagnostics=(failure,)))
 
-    if not artifacts:
+    if not artifacts and not skipped:
         diagnostics.append(
             _diagnostic(
                 "GEN002",
@@ -171,10 +200,11 @@ def compile_source(source: str, targets: list[str]) -> CompileResult:
         )
 
     return CompileResult(
-        ok=not has_errors(diagnostics),
+        ok=bool(artifacts) and not skipped,
         diagnostics=tuple(diagnostics),
         artifacts=tuple(artifacts),
         targets=tuple(selected),
+        skipped=tuple(skipped),
     )
 
 

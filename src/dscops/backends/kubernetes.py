@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import re
 from typing import Any
 
 from dscops.backends._common import (
@@ -12,9 +13,11 @@ from dscops.backends._common import (
     database_secret_name,
     numeric_uid,
     service_secret_name,
+    target_error,
 )
 from dscops.backends._yaml import dump_yaml_documents
 from dscops.backends.base import Artifact
+from dscops.domain.diagnostics import Diagnostic
 from dscops.domain.model import Database, InfraModel, Service
 from dscops.shared.values import normalize_storage_size
 
@@ -25,6 +28,9 @@ _MANAGED_BY = "app.kubernetes.io/managed-by"
 class KubernetesBackend:
     name = "kubernetes"
     description = "Kubernetes manifests (Deployment/Service/Ingress/StatefulSet)"
+
+    def validate(self, model: InfraModel) -> list[Diagnostic]:
+        return _invalid_names(model)
 
     def generate(self, model: InfraModel) -> list[Artifact]:
         documents: list[dict[str, Any]] = []
@@ -298,3 +304,29 @@ def _database_service(database: Database) -> dict[str, Any]:
             ],
         },
     }
+
+
+# RFC 1123 label: lowercase alphanumerics or '-', starts with a letter, ends alphanumeric.
+_DNS_LABEL = re.compile(r"^[a-z]([a-z0-9-]*[a-z0-9])?$")
+_MAX_LABEL = 63
+_SECRET_SUFFIX = len("-secrets")
+
+
+def _invalid_names(model: InfraModel) -> list[Diagnostic]:
+    """K8S001: Kubernetes object names must be DNS labels; the DSL allows more."""
+
+    findings: list[Diagnostic] = []
+    named = [(s.name, s.line) for s in model.services] + [(d.name, d.line) for d in model.databases]
+    for name, line in named:
+        if _DNS_LABEL.match(name) and len(name) + _SECRET_SUFFIX <= _MAX_LABEL:
+            continue
+        findings.append(
+            target_error(
+                "K8S001",
+                f"'{name}' no es un nombre válido en Kubernetes",
+                "usa minúsculas, dígitos y '-', empieza con letra y no superes 55 caracteres "
+                "(el Secret añade '-secrets'); en Compose y Terraform este nombre sí funciona",
+                line=line,
+            )
+        )
+    return findings

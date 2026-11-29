@@ -2,7 +2,7 @@
 
 /** Pestañas con los archivos generados por la última compilación. */
 import { AnimatePresence, motion } from "motion/react";
-import { useEffect, useState } from "react";
+import { useEffect, useState, type KeyboardEvent } from "react";
 import { languageFor } from "@/lib/highlight";
 import type { Artifact } from "@/lib/types";
 import { Code } from "../ui/Code";
@@ -26,9 +26,28 @@ export function Artifacts({ artifacts, compiledOk, compiling }: ArtifactsProps) 
 
   async function copy() {
     if (!current) return;
-    await navigator.clipboard.writeText(current.content);
+    try {
+      await navigator.clipboard.writeText(current.content);
+    } catch {
+      return; // sin permiso o sin HTTPS: no mostramos "Copiado" en falso
+    }
     setCopied(true);
     setTimeout(() => setCopied(false), 1400);
+  }
+
+  /** Flechas, Inicio y Fin cambian de pestaña (patrón WAI-ARIA de tabs). */
+  function onTabKey(e: KeyboardEvent<HTMLDivElement>) {
+    const last = artifacts.length - 1;
+    const next =
+      e.key === "ArrowRight" ? (active + 1) % artifacts.length
+      : e.key === "ArrowLeft" ? (active + last) % artifacts.length
+      : e.key === "Home" ? 0
+      : e.key === "End" ? last
+      : null;
+    if (next === null) return;
+    e.preventDefault();
+    setActive(next);
+    document.getElementById(`artifact-tab-${next}`)?.focus();
   }
 
   function download() {
@@ -44,10 +63,10 @@ export function Artifacts({ artifacts, compiledOk, compiling }: ArtifactsProps) 
 
   if (!artifacts.length) {
     return (
-      <div className="grid h-full min-h-[200px] place-items-center p-6 text-center">
+      <div className="grid h-full min-h-50 place-items-center p-6 text-center">
         {compiling ? (
           <p className="flex items-center gap-2 text-sm text-pencil">
-            <span className="size-3 animate-spin rounded-full border-2 border-line border-t-amber" />
+            <span className="size-3 animate-spin rounded-full border-2 border-line border-t-brand" />
             Generando archivos…
           </p>
         ) : compiledOk === false ? (
@@ -70,12 +89,15 @@ export function Artifacts({ artifacts, compiledOk, compiling }: ArtifactsProps) 
   return (
     <div className="flex h-full min-h-0 flex-col">
       <div className="flex items-center justify-between gap-2 border-b border-line-soft pr-2">
-        <div role="tablist" aria-label="Archivos generados" className="scroll-thin flex overflow-x-auto">
+        <div role="tablist" aria-label="Archivos generados" onKeyDown={onTabKey} className="scroll-thin flex overflow-x-auto">
           {artifacts.map((a, i) => (
             <button
               key={a.path}
               type="button"
               role="tab"
+              id={`artifact-tab-${i}`}
+              aria-controls="artifact-panel"
+              tabIndex={i === active ? 0 : -1}
               aria-selected={i === active}
               onClick={() => setActive(i)}
               className={`relative whitespace-nowrap px-4 py-2.5 font-mono text-xs transition-colors ${
@@ -86,7 +108,7 @@ export function Artifacts({ artifacts, compiledOk, compiling }: ArtifactsProps) 
               {i === active && (
                 <motion.span
                   layoutId="artifact-tab"
-                  className="absolute inset-x-2 bottom-0 h-0.5 rounded-full bg-amber"
+                  className="absolute inset-x-2 bottom-0 h-0.5 rounded-full bg-brand"
                   transition={{ type: "spring", stiffness: 500, damping: 38 }}
                 />
               )}
@@ -103,7 +125,12 @@ export function Artifacts({ artifacts, compiledOk, compiling }: ArtifactsProps) 
         </div>
       </div>
 
-      <div className="scroll-thin relative min-h-0 flex-1 overflow-auto">
+      <div
+        role="tabpanel"
+        id="artifact-panel"
+        aria-labelledby={`artifact-tab-${active}`}
+        className="scroll-thin relative min-h-0 flex-1 overflow-auto"
+      >
         <AnimatePresence mode="wait">
           {current && (
             <motion.div

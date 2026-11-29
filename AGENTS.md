@@ -14,15 +14,21 @@ archivo.
 ## Arquitectura (no romper la dirección de dependencias)
 
 ```text
-interfaces -> app -> frontend / semantic / analysis / backends -> domain
+interfaces -> app -> frontend / semantic / analysis / backends / storage -> domain
 ```
 
 - `domain/` no importa nada del proyecto ni librerías externas. Solo stdlib.
-- `frontend/`, `semantic/`, `analysis/` y `backends/` no se conocen entre sí.
+- `frontend/`, `semantic/`, `analysis/`, `backends/` y `storage/` no se conocen entre sí.
   Hablan a través de `domain/` y de los helpers puros de `shared/`.
 - `interfaces/` es delgada: lee la petición, llama a `dscops.app`, serializa.
   Nunca implementa reglas de negocio, parsing ni generación.
 - No modificar los contratos de `domain/` sin aprobación del equipo.
+
+## Frontend (`web/`)
+
+- Next.js es el único frontend. No se sirve HTML desde la API.
+- No contiene lógica del compilador: solo llama a `/v1/check` y `/v1/compile`.
+- Antes de un PR que toque `web/`: `npm run typecheck` y `npm run build` dentro de `web/`.
 
 ## Generación de artefactos
 
@@ -37,6 +43,7 @@ interfaces -> app -> frontend / semantic / analysis / backends -> domain
 - Una regla de seguridad por archivo en `analysis/rules/`.
 - Un backend por archivo en `backends/`; se registra en `backends/__init__.py`.
 - Agregar una regla o un backend no debe requerir modificar `app/` ni `domain/`.
+- Un backend declara sus propias restricciones en `validate()`; un error ahí omite solo ese destino.
 - Una abstracción nueva solo se crea cuando hay dos usos reales. KISS.
 - No agregar dependencias sin justificarlo y actualizar `pyproject.toml`.
 
@@ -62,7 +69,10 @@ dscops build examples/app.dscops --target compose,kubernetes --out dist
   referencia, no un literal.
 - Los ejemplos inseguros viven en `examples/invalid/` y no se ejecutan en el CI
   como si fueran válidos.
-- La API no guarda estado ni escribe archivos.
+- La API no escribe archivos. Guarda proyectos y documentos solo a través de `storage/`
+  (memoria por defecto, PostgreSQL con `DATABASE_URL`), separados por `X-Workspace-Id`.
+- El esquema de PostgreSQL cambia únicamente con migraciones en `storage/migrations/`.
+- Nunca se imprime ni se registra una cadena de conexión.
 
 ## Flujo de trabajo
 

@@ -123,22 +123,11 @@ def test_source_size_limit(client: TestClient) -> None:
     assert response.status_code == 422
 
 
-def test_playground_and_root(client: TestClient) -> None:
-    page = client.get("/playground")
-    assert page.status_code == 200
-    assert page.headers["content-type"].startswith("text/html")
-    assert "DSCOPS Playground" in page.text
-    assert "haz clic en un hallazgo" in page.text.lower()
-    assert page.text.count("/v1/targets") >= 1
-
-    favicon = client.get("/favicon.ico")
-    assert favicon.status_code == 200
-    assert "image/svg" in favicon.headers["content-type"]
-
+def test_root_redirects_to_docs_and_legacy_playground_is_gone(client: TestClient) -> None:
     redirect = client.get("/", follow_redirects=False)
     assert redirect.status_code == 307
-    assert redirect.headers["location"] == "/playground"
-    assert client.get("/").status_code == 200
+    assert redirect.headers["location"] == "/docs"
+    assert client.get("/playground").status_code == 404
 
 
 def test_openapi_docs(client: TestClient) -> None:
@@ -151,3 +140,32 @@ def test_openapi_docs(client: TestClient) -> None:
 
 def test_unversioned_compile_is_not_exposed(client: TestClient, valid_source: str) -> None:
     assert client.post("/compile", json={"source": valid_source, "targets": []}).status_code == 404
+
+
+def test_compile_reports_skipped_target_and_honours_strict(client: TestClient) -> None:
+    source = 'service My_API { image: "nginx:1.27" user: "10001:10001" }'
+    body = client.post("/v1/compile", json={"source": source, "targets": ["compose", "k8s"]}).json()
+    assert body["ok"] is False
+    assert [item["target"] for item in body["skipped"]] == ["kubernetes"]
+    assert body["skipped"][0]["diagnostics"][0]["code"] == "K8S001"
+    assert [item["path"] for item in body["artifacts"]] == ["compose.yaml"]
+
+    insecure = 'service api { image: "x" env: { DB_PASSWORD: "admin" } }'
+    strict = client.post("/v1/compile", json={"source": insecure, "targets": ["compose"]}).json()
+    assert strict["artifacts"] == []
+    relaxed = client.post(
+        "/v1/compile", json={"source": insecure, "targets": ["compose"], "strict": False}
+    ).json()
+    assert relaxed["ok"] is True
+
+
+def test_openapi_servers_follow_the_public_prefix(monkeypatch: pytest.MonkeyPatch) -> None:
+    from dscops.interfaces.api.app import _servers
+
+    monkeypatch.delenv("VERCEL", raising=False)
+    monkeypatch.delenv("DSCOPS_API_PREFIX", raising=False)
+    assert _servers() is None
+    monkeypatch.setenv("VERCEL", "1")
+    assert _servers() == [{"url": "/api"}]
+    monkeypatch.setenv("DSCOPS_API_PREFIX", "/gateway")
+    assert _servers() == [{"url": "/gateway"}]

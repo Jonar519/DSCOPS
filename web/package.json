@@ -2,6 +2,7 @@
   "name": "dscops-web",
   "version": "0.1.0",
   "private": true,
+  "engines": { "node": ">=20" },
   "description": "Frontend Next.js de DSCOPS: página de presentación y playground del compilador.",
   "scripts": {
     "dev": "next dev",

@@ -16,7 +16,13 @@ from pathlib import Path
 from typing import cast
 
 from lark import Lark, Token, Transformer, v_args
-from lark.exceptions import UnexpectedCharacters, UnexpectedEOF, UnexpectedInput, UnexpectedToken
+from lark.exceptions import (
+    UnexpectedCharacters,
+    UnexpectedEOF,
+    UnexpectedInput,
+    UnexpectedToken,
+    VisitError,
+)
 from lark.tree import Meta
 
 from dscops.domain.ast import (
@@ -39,6 +45,7 @@ from dscops.domain.ast import (
 from dscops.domain.diagnostics import Diagnostic, Severity
 
 _GRAMMAR_PATH = Path(__file__).with_name("grammar.lark")
+_MAX_NUMBER_DIGITS = 9  # ports, replicas and sizes never need more than 32 bits
 
 
 class ParseError(Exception):
@@ -161,6 +168,19 @@ class _AstBuilder(Transformer[Token, object]):
 
     def number(self, _meta: Meta, children: list[PyObject]) -> NumberValue:
         token = _as_token(children[0])
+        if len(token.value) > _MAX_NUMBER_DIGITS:
+            location = _token_location(token)
+            raise ParseError(
+                Diagnostic(
+                    code="SYN002",
+                    severity=Severity.ERROR,
+                    message=f"el número tiene más de {_MAX_NUMBER_DIGITS} dígitos",
+                    line=location.line,
+                    column=location.column,
+                    length=location.length,
+                    hint="usa un valor entero más pequeño",
+                )
+            )
         return NumberValue(location=_token_location(token), value=int(token.value))
 
     def bool(self, _meta: Meta, children: list[PyObject]) -> BoolValue:
@@ -179,9 +199,25 @@ def parse(source: str) -> SourceFile:
         ParseError: with a ``SYN001`` diagnostic when the input is invalid.
     """
 
+    # Editors on Windows prepend a BOM; it is invisible, so it is not a syntax error.
+    source = source.removeprefix("\ufeff")
     try:
         tree = _parser().parse(source)
         result = _AstBuilder().transform(tree)
+    except VisitError as exc:
+        if isinstance(exc.orig_exc, ParseError):
+            raise exc.orig_exc from exc
+        raise
+    except RecursionError as exc:
+        diagnostic = Diagnostic(
+            code="SYN002",
+            severity=Severity.ERROR,
+            message="el archivo tiene objetos o llamadas anidados a demasiada profundidad",
+            line=1,
+            column=1,
+            hint="reduce el anidamiento de llaves y paréntesis",
+        )
+        raise ParseError(diagnostic) from exc
     except UnexpectedCharacters as exc:
         char = exc.char
         diagnostic = Diagnostic(
