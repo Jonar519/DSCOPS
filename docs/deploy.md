@@ -1,11 +1,12 @@
 # Despliegue en Vercel
 
-DSCOPS son **dos proyectos de Vercel** que salen del mismo repositorio:
+DSCOPS son **dos proyectos de Vercel** que salen del mismo repositorio. Se despliegan en orden:
+primero la API, después el front (que necesita la URL de la API).
 
 | Proyecto | Root Directory | Qué es |
 |---|---|---|
-| `dscops-api` | `.` (raíz) | FastAPI como función Python (`api/index.py` + `vercel.json`) |
-| `dscops-web` | `web` | Next.js (página de inicio y playground) |
+| `dscops-api` | `./` (raíz) | FastAPI como función Python (`api/index.py` + `vercel.json`) |
+| `dscops-web` | `web` | Next.js (inicio, playground y documentación) |
 
 ```text
 Navegador ──► dscops-web (Next.js) ──rewrite /api/*──► dscops-api (FastAPI)
@@ -13,27 +14,59 @@ Navegador ──► dscops-web (Next.js) ──rewrite /api/*──► dscops-ap
 
 El navegador solo conoce la URL del front, por eso no hace falta CORS.
 
-## 1. API
+## Antes de empezar
 
-1. *Add New → Project*, importa el repo, **Root Directory = `.`**, Framework Preset = *Other*.
-2. Variables de entorno: ninguna es obligatoria. Sin `DATABASE_URL` los proyectos viven en la
-   memoria de la función (Vercel crea y destruye instancias, así que esa memoria se pierde).
-   El navegador guarda una copia por nombres y la restaura sola, pero solo en ese navegador y
-   sin historial. Para que se guarden de verdad y se compartan entre equipos, crea una base
-   PostgreSQL (p. ej. Vercel Postgres / Neon desde *Storage*) y define `DATABASE_URL` en este
-   proyecto. Las migraciones se aplican solas en el primer uso.
-3. **Settings → Deployment Protection → Vercel Authentication: desactívala** para este
-   proyecto. Si queda activa, el rewrite del front recibe un 401 en vez de JSON.
-4. Comprueba: `https://<dscops-api>.vercel.app/health` → `{"status":"ok",...}`.
+- [ ] La rama con estos cambios está fusionada en `main` (Vercel despliega `main` en producción).
+- [ ] Tienes una cuenta de Vercel con acceso al repositorio de GitHub. Si es de una organización,
+      instala la *Vercel GitHub App* en ella (Vercel lo pide al importar).
 
-Python 3.12 sale de `requires-python` en `pyproject.toml`.
+Se usa **Importar** (no el botón *Deploy*): el botón clona el repositorio a otra cuenta y el
+despliegue dejaría de seguir a vuestro repo.
 
-## 2. Web
+## Paso 1 · API (3 minutos)
 
-1. Otro proyecto con el mismo repo, **Root Directory = `web`**, Framework Preset = *Next.js*.
-2. Variable de entorno **`DSCOPS_API_URL`** = URL del proyecto de la API (sin `/` final).
-   Se lee **al compilar**: si la cambias, redespliega. El build falla a propósito si falta.
-3. Comprueba `/playground`: el indicador debe decir «API v…».
+1. Vercel → **Add New… → Project** → importa el repositorio.
+2. **Project Name**: `dscops-api`. **Framework Preset**: *Other*. **Root Directory**: `./`.
+   No toques *Build*, *Output* ni *Install* (se dejan vacíos).
+3. No añadas variables de entorno. **Deploy**.
+4. Cuando termine: **Settings → Deployment Protection → Vercel Authentication → Disabled**.
+   Si queda activa, el front recibe un 401 en vez de JSON.
+5. Copia el dominio de producción (p. ej. `https://dscops-api.vercel.app`). Comprueba que
+   `/health` responde `{"status":"ok","version":"…"}`.
+
+Python 3.12 sale de `.python-version`; las dependencias, de `pyproject.toml`.
+
+## Paso 2 · Web (3 minutos)
+
+1. **Add New… → Project** → el mismo repositorio.
+2. **Project Name**: `dscops-web`. **Root Directory**: pulsa *Edit* y elige `web`.
+   *Framework Preset* se detecta solo (*Next.js*).
+3. **Environment Variables** → `DSCOPS_API_URL` = la URL del paso 1, sin `/` final. **Deploy**.
+   Se lee **al compilar**: si la cambias, redespliega. El build falla a propósito, con un mensaje
+   claro, si falta.
+
+## Paso 3 · Verificar (30 segundos)
+
+```bash
+scripts/verify-deploy.sh https://dscops-api.vercel.app https://dscops-web.vercel.app
+```
+
+Comprueba la salud de la API, que el front llega a la API, una compilación real, `/docs` y el
+modo de almacenamiento. Termina con `Todo listo.` o con el motivo exacto del fallo.
+
+Haz esto en una *Preview Deployment* antes de asignar un dominio.
+
+## Opcional · Guardar proyectos de verdad
+
+Sin base de datos los proyectos se guardan en el navegador (ver abajo). Para que persistan en el
+servidor: en el proyecto `dscops-api`, **Storage → Create → Postgres (Neon)** y conéctalo; Vercel
+inyecta `DATABASE_URL`. Redespliega la API. Las migraciones se aplican solas en el primer uso y el
+indicador del playground pasa a **PostgreSQL**.
+
+## Opcional · Antes de hacerlo público
+
+- **Rate limiting**: *Vercel Firewall → Rate Limiting* sobre `/api/v1/*`. La aplicación no lo trae.
+- **Dominio propio**: *Settings → Domains* en `dscops-web`.
 
 ## Almacenamiento: local frente a Vercel
 
@@ -73,5 +106,13 @@ repositorio ni en issues.
 - **Sin cuentas**: el workspace es un id aleatorio guardado en el navegador. Cada navegador o equipo
   tiene sus propios proyectos y no ve los de otro. Borrar los datos del sitio los deja huérfanos
   (en la base, sin forma de llegar a ellos); sin base, la copia del navegador también se borra.
-- No se desplegó en un proyecto real desde este repositorio: valida los pasos 1 y 2
-  con una *Preview Deployment* antes de apuntar un dominio.
+
+## Comprobación manual
+
+Lo mismo que hace `scripts/verify-deploy.sh`, por si prefieres hacerlo a mano:
+
+1. `https://<dscops-api>/health` responde `{"status":"ok","version":"…"}`.
+2. `https://<dscops-web>/playground` muestra «API v…» y un proyecto con `app.dscops`.
+3. Pulsa **Compilar**: aparecen `compose.yaml` y `k8s.yaml`.
+4. `https://<dscops-web>/docs` abre la referencia OpenAPI (confirma que el rewrite llega a la API).
+5. Con `DATABASE_URL` definida, el indicador del playground dice **PostgreSQL**.
