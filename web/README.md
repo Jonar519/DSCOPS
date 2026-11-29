@@ -27,6 +27,7 @@ npm run dev                    # http://localhost:3000
 ```
 
 Si la API está en otra URL, copia `.env.example` a `.env.local` y cambia `DSCOPS_API_URL`.
+En Vercel no hace falta: `vercel.json` enruta `/api` a la API (ver `docs/deploy.md`).
 
 Para producción: `npm run build` y luego `npm start`. Despliegue en Vercel: [`docs/deploy.md`](../docs/deploy.md).
 

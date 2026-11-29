@@ -1,18 +1,37 @@
 # Despliegue en Vercel
 
-DSCOPS son **dos proyectos de Vercel** que salen del mismo repositorio. Se despliegan en orden:
-primero la API, después el front (que necesita la URL de la API).
+DSCOPS se despliega como **un solo proyecto de Vercel con dos servicios** ([Vercel Services][services]):
+el front (Next.js) y la API (FastAPI). Comparten dominio, variables de entorno y despliegue.
 
-| Proyecto | Root Directory | Qué es |
-|---|---|---|
-| `dscops-api` | `./` (raíz) | FastAPI como función Python (`api/index.py` + `vercel.json`) |
-| `dscops-web` | `web` | Next.js (inicio, playground y documentación) |
+| Servicio | Carpeta | Qué es | Ruta pública |
+|---|---|---|---|
+| `web` | `web/` | Next.js: inicio, playground y documentación | `/` |
+| `api` | `./` (raíz) | FastAPI como función Python (`api/index.py`) | `/api/*`, `/docs`, `/openapi.json` |
 
 ```text
-Navegador ──► dscops-web (Next.js) ──rewrite /api/*──► dscops-api (FastAPI)
+Navegador ──► tu-dominio.vercel.app ──┬─ /api/*, /docs, /openapi.json ─► servicio api (FastAPI)
+                                      └─ todo lo demás ─────────────────► servicio web (Next.js)
 ```
 
-El navegador solo conoce la URL del front, por eso no hace falta CORS.
+Mismo origen: no hace falta CORS, ni URL de la API, ni desactivar la protección de despliegues.
+
+## Cómo está configurado (`vercel.json`)
+
+Reglas de Vercel Services que se respetan:
+
+- Los servicios son **privados** hasta que un `rewrite` de nivel superior los publica; por eso hay
+  cuatro `rewrites`, y el catch-all `/(.*)` → `web` va **el último**.
+- En modo `services` no son válidos `functions`, `framework` ni los comandos de build a nivel
+  superior: cada servicio los detecta solo.
+- Un servicio recibe la **ruta original**. La API no tiene prefijo `/api`, así que su bloque
+  `routes` la quita (`/api/v1/check` llega como `/v1/check`).
+- `root` es relativo a `vercel.json`. Los nombres de servicio solo llevan minúsculas, `-` y `_`.
+- No hay *middleware* ni *Edge runtime* dentro de un servicio (el proyecto no usa ninguno).
+- `.vercelignore` no puede ocultar `web/` ni `src/`: ambos servicios se construyen del mismo repo.
+- Swagger (`/docs`) usa como servidor `/api` cuando detecta Vercel (`DSCOPS_API_PREFIX` lo fuerza en
+  otros entornos), para que «Try it out» llame a la URL pública correcta.
+
+`tests/unit/test_deploy_config.py` comprueba estas reglas en cada ejecución de pytest.
 
 ## Antes de empezar
 
@@ -23,50 +42,75 @@ El navegador solo conoce la URL del front, por eso no hace falta CORS.
 Se usa **Importar** (no el botón *Deploy*): el botón clona el repositorio a otra cuenta y el
 despliegue dejaría de seguir a vuestro repo.
 
-## Paso 1 · API (3 minutos)
+## Desplegar (3 minutos)
 
 1. Vercel → **Add New… → Project** → importa el repositorio.
-2. **Project Name**: `dscops-api`. **Framework Preset**: *Other*. **Root Directory**: `./`.
-   No toques *Build*, *Output* ni *Install* (se dejan vacíos).
-3. No añadas variables de entorno. **Deploy**.
-4. Cuando termine: **Settings → Deployment Protection → Vercel Authentication → Disabled**.
-   Si queda activa, el front recibe un 401 en vez de JSON.
-5. Copia el dominio de producción (p. ej. `https://dscops-api.vercel.app`). Comprueba que
-   `/health` responde `{"status":"ok","version":"…"}`.
+2. **Project Name**: `dscops`. **Root Directory**: `./` (el valor por defecto).
+3. **Framework Preset**: **Services** (Vercel lo exige para proyectos con varios servicios).
+4. No toques *Build*, *Output* ni *Install* (cada servicio usa los suyos) y no hace falta ninguna
+   variable de entorno. **Deploy**.
 
-Python 3.12 sale de `.python-version`; las dependencias, de `pyproject.toml`.
+Python 3.12 sale de `.python-version`; las dependencias de la API, de `pyproject.toml`; las del
+front, de `web/package-lock.json`.
 
-## Paso 2 · Web (3 minutos)
-
-1. **Add New… → Project** → el mismo repositorio.
-2. **Project Name**: `dscops-web`. **Root Directory**: pulsa *Edit* y elige `web`.
-   *Framework Preset* se detecta solo (*Next.js*).
-3. **Environment Variables** → `DSCOPS_API_URL` = la URL del paso 1, sin `/` final. **Deploy**.
-   Se lee **al compilar**: si la cambias, redespliega. El build falla a propósito, con un mensaje
-   claro, si falta.
-
-## Paso 3 · Verificar (30 segundos)
+## Verificar (30 segundos)
 
 ```bash
-scripts/verify-deploy.sh https://dscops-api.vercel.app https://dscops-web.vercel.app
+scripts/verify-deploy.sh https://dscops.vercel.app
 ```
 
-Comprueba la salud de la API, que el front llega a la API, una compilación real, `/docs` y el
-modo de almacenamiento. Termina con `Todo listo.` o con el motivo exacto del fallo.
+Comprueba la salud de la API, que el front responde, una compilación real, `/docs` y el modo de
+almacenamiento. Termina con `Todo listo.` o con el motivo exacto del fallo. Hazlo en una *Preview
+Deployment* antes de asignar un dominio.
 
-Haz esto en una *Preview Deployment* antes de asignar un dominio.
+## Plan Hobby (gratis)
+
+Pensado para el plan gratuito. Lo que importa de sus límites ([funciones][limits], [firewall][waf]):
+
+| Límite en Hobby | Valor | Cómo nos afecta |
+|---|---|---|
+| Memoria de la función | 2 GB / 1 vCPU | de sobra: compilar un archivo tarda milisegundos |
+| Duración máxima | 300 s | el front corta a los 20 s y avisa; no se acerca |
+| Cuerpo de petición | 4,5 MB | el límite de la API es 100 000 caracteres (~0,1 MB) |
+| Tamaño de la función Python | 500 MB descomprimida | el bundle son unas decenas de MB |
+| Reglas de rate limiting | **1** (dentro de 3 reglas personalizadas) | úsala, ver abajo |
+| Uso | personal / no comercial | encaja con una demo o un portafolio |
+
+- **Arranque en frío**: sin tráfico la función se duerme; la primera petición tarda unos segundos
+  (el playground espera hasta 20 s antes de mostrar un error).
+- **Repositorio**: en Hobby el proyecto se importa desde el usuario de GitHub conectado a Vercel.
+  Si el repo es de otra persona, que sea esa cuenta la que despliegue (o haced un fork).
+- **Services en Hobby**: la documentación de Vercel no indica restricción por plan, pero es una
+  función en beta; si tu cuenta no ofrece el preset, usa la alternativa de dos proyectos del final.
+- **Base de datos**: no hace falta. Si la quieres, conecta una gratuita desde *Storage* (Neon).
+
+### La regla de rate limiting (la única que da Hobby)
+
+*Project → Firewall → Configure → New Rule*:
+
+- **If**: *Request Path* · *Starts with* · `/api/v1/`
+- **Then**: *Rate Limit* · ventana fija · **300 peticiones por minuto** por IP · acción *Too Many Requests (429)*.
+- Guardar y **Publish**.
+
+Frena bucles y abusos sin molestar a un usuario normal. El playground valida y guarda mientras
+escribes (cada 600–800 ms de pausa), todo bajo `/api/v1/`, por eso el tope es alto: una regla más
+estricta cortaría el autoguardado. Hobby solo permite una regla, así que no se puede separar
+`compile` del resto.
+
+[limits]: https://vercel.com/docs/functions/limitations
+[waf]: https://vercel.com/docs/vercel-firewall/vercel-waf/rate-limiting
 
 ## Opcional · Guardar proyectos de verdad
 
 Sin base de datos los proyectos se guardan en el navegador (ver abajo). Para que persistan en el
-servidor: en el proyecto `dscops-api`, **Storage → Create → Postgres (Neon)** y conéctalo; Vercel
-inyecta `DATABASE_URL`. Redespliega la API. Las migraciones se aplican solas en el primer uso y el
-indicador del playground pasa a **PostgreSQL**.
+servidor: **Storage → Create → Postgres (Neon)** y conéctala al proyecto; Vercel inyecta
+`DATABASE_URL`. Redespliega. Las migraciones se aplican solas en el primer uso y el indicador del
+playground pasa a **PostgreSQL**.
 
 ## Opcional · Antes de hacerlo público
 
-- **Rate limiting**: *Vercel Firewall → Rate Limiting* sobre `/api/v1/*`. La aplicación no lo trae.
-- **Dominio propio**: *Settings → Domains* en `dscops-web`.
+- **Rate limiting**: la aplicación no lo trae; configura la regla de la sección anterior.
+- **Dominio propio**: *Settings → Domains*.
 
 ## Almacenamiento: local frente a Vercel
 
@@ -97,11 +141,13 @@ repositorio ni en issues.
 
 ## Límites conocidos
 
-- **Sin rate limiting propio.** Cualquiera con la URL puede compilar. Usa *Vercel Firewall →
-  Rate Limiting* sobre `/api/v1/*` antes de hacerlo público. El tamaño ya está limitado
+- **Sin rate limiting propio.** Cualquiera con la URL puede compilar. Configura la regla de
+  *Vercel Firewall* de la sección «Plan Hobby» antes de hacerlo público. El tamaño ya está limitado
   (100 000 caracteres por archivo, 16 targets).
 - **Arranque en frío**: la primera petición a la API puede tardar unos segundos; el front
   espera hasta 20 s antes de mostrar un error.
+- **Vercel Services es una función en beta.** Si cambia su esquema, `tests/unit/test_deploy_config.py`
+  protege la forma de `vercel.json`; para la alternativa estable, ver el final de esta guía.
 - **CSP**: solo se envía `frame-ancestors 'none'`. Una CSP completa en Next exige nonces.
 - **Sin cuentas**: el workspace es un id aleatorio guardado en el navegador. Cada navegador o equipo
   tiene sus propios proyectos y no ve los de otro. Borrar los datos del sitio los deja huérfanos
@@ -111,8 +157,33 @@ repositorio ni en issues.
 
 Lo mismo que hace `scripts/verify-deploy.sh`, por si prefieres hacerlo a mano:
 
-1. `https://<dscops-api>/health` responde `{"status":"ok","version":"…"}`.
-2. `https://<dscops-web>/playground` muestra «API v…» y un proyecto con `app.dscops`.
+1. `https://<tu-dominio>/api/health` responde `{"status":"ok","version":"…"}`.
+2. `https://<tu-dominio>/playground` muestra «API v…» y un proyecto con `app.dscops`.
 3. Pulsa **Compilar**: aparecen `compose.yaml` y `k8s.yaml`.
-4. `https://<dscops-web>/docs` abre la referencia OpenAPI (confirma que el rewrite llega a la API).
+4. `https://<tu-dominio>/docs` abre la referencia OpenAPI (confirma que `/docs` llega a la API).
 5. Con `DATABASE_URL` definida, el indicador del playground dice **PostgreSQL**.
+
+## Alternativa estable: dos proyectos
+
+Si tu cuenta no ofrece Services o prefieres no depender de una función en beta, se puede separar
+en dos proyectos. Sustituye el contenido de `vercel.json` por:
+
+```json
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "rewrites": [{ "source": "/(.*)", "destination": "/api/index" }],
+  "functions": {
+    "api/index.py": { "includeFiles": "src/**" }
+  }
+}
+```
+
+Y restaura en `.vercelignore` la línea `web`. Después:
+
+1. **API**: importa el repo, *Root Directory* `./`, *Framework Preset* **Other**, sin variables.
+   En *Settings → Deployment Protection* desactiva *Vercel Authentication* o el front recibirá 401.
+2. **Web**: importa el mismo repo, *Root Directory* `web`, y define **`DSCOPS_API_URL`** = URL de la
+   API sin `/` final. Se lee al compilar: si la cambias, redespliega.
+3. `scripts/verify-deploy.sh https://<web>.vercel.app https://<api>.vercel.app`.
+
+[services]: https://vercel.com/docs/services

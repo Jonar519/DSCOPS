@@ -433,7 +433,7 @@ dscops/
 - Límites conocidos: no hay rate limiting propio (usa el de tu plataforma, p. ej. Vercel
   Firewall); el historial no se copia en el navegador cuando no hay base de datos; el workflow de
   GitHub Actions no depende del contenido del modelo.
-- Despliegue en Vercel (API y frontend como dos proyectos): [`docs/deploy.md`](docs/deploy.md).
+- Despliegue en Vercel (un solo proyecto con dos servicios): [`docs/deploy.md`](docs/deploy.md).
 
 ## Definition of Done
 
