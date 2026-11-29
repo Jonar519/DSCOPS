@@ -135,7 +135,10 @@ Una dependencia válida genera `depends_on` en Compose y `depends_on` en
 Terraform. En Kubernetes no se traduce a un campo del manifiesto; la aplicación
 debe reintentar la conexión. Una referencia inexistente produce `SEC008`.
 
-## 6. Errores semánticos
+## 6. Errores de sintaxis y semánticos
+
+`SYN001` es un error de sintaxis; `SYN002` indica un número de más de 9 dígitos o un
+anidamiento demasiado profundo. Un archivo con BOM UTF-8 se acepta.
 
 | Código | Significado |
 |---|---|
@@ -144,6 +147,7 @@ debe reintentar la conexión. Una referencia inexistente produce `SEC008`.
 | `SEM003` | propiedad, variable de entorno o límite duplicado |
 | `SEM004` | propiedad o límite desconocido |
 | `SEM005` | llamada inválida (solo `secret("nombre")` está permitido) |
+| `SEM006` | un recurso depende de sí mismo (`a -> a`) |
 | `SEC008` | link a recurso inexistente |
 | `SEC009` | recurso duplicado |
 

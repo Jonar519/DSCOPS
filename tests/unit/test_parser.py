@@ -183,3 +183,21 @@ def test_bool_is_not_parsed_as_name() -> None:
     service = ast.statements[0]
     assert isinstance(service, ServiceDecl)
     assert isinstance(service.properties[1].value, BoolValue)
+
+
+def test_utf8_bom_is_ignored() -> None:
+    assert len(parse('\ufeffservice api { image: "x:1" }').statements) == 1
+
+
+def test_huge_number_is_a_diagnostic_not_a_crash() -> None:
+    with pytest.raises(ParseError) as error:
+        parse('service api { image: "x:1" port: ' + "9" * 5000 + " }")
+    assert error.value.diagnostic.code == "SYN002"
+    assert error.value.diagnostic.line == 1
+
+
+def test_excessive_nesting_is_a_diagnostic_not_a_crash() -> None:
+    source = 'service api { image: "x:1" env: ' + "{a:" * 3000 + "1" + "}" * 3000 + " }"
+    with pytest.raises(ParseError) as error:
+        parse(source)
+    assert error.value.diagnostic.code == "SYN002"

@@ -216,3 +216,9 @@ def test_property_map_keeps_first_duplicate() -> None:
     model, codes = analyze('service api { image: "first:1" image: "second:1" }')
     assert "SEM003" in codes
     assert model.services[0].image == "first:1"  # type: ignore[union-attr]
+
+
+def test_self_link_is_rejected() -> None:
+    model, codes = analyze('service api { image: "x:1" }\napi -> api\n')
+    assert codes == ["SEM006"]
+    assert model.links == ()  # type: ignore[union-attr]
