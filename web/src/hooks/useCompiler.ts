@@ -10,7 +10,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { api } from "@/lib/api";
 import { DEFAULT_TARGETS, FALLBACK_TARGETS } from "@/lib/catalog";
 import { DEFAULT_SAMPLE, SAMPLES } from "@/lib/samples";
-import type { Artifact, Diagnostic, Health, Severity, Target } from "@/lib/types";
+import type { Artifact, Diagnostic, Health, Severity, SkippedTarget, Target } from "@/lib/types";
 
 export type Phase = "idle" | "checking" | "compiling" | "done" | "failed";
 export type Verdict = "ok" | "warnings" | "errors" | null;
@@ -27,6 +27,9 @@ export function useCompiler() {
   const [phase, setPhase] = useState<Phase>("idle");
   const [diagnostics, setDiagnostics] = useState<Diagnostic[]>([]);
   const [artifacts, setArtifacts] = useState<Artifact[]>([]);
+  const [skipped, setSkipped] = useState<SkippedTarget[]>([]);
+  // true: los errores de las reglas de seguridad bloquean la generación.
+  const [strict, setStrict] = useState(true);
   const [compiledOk, setCompiledOk] = useState<boolean | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [hasResult, setHasResult] = useState(false);
@@ -75,10 +78,11 @@ export function useCompiler() {
     setPhase("compiling");
     setError(null);
     try {
-      const result = await api.compile(source, selected);
+      const result = await api.compile(source, selected, strict);
       if (id !== requestId.current) return;
       setDiagnostics(result.diagnostics);
       setArtifacts(result.artifacts);
+      setSkipped(result.skipped);
       setCompiledOk(result.ok);
       setHasResult(true);
       setPhase("done");
@@ -86,14 +90,16 @@ export function useCompiler() {
       if (id !== requestId.current) return;
       setError((e as Error).message);
       setArtifacts([]);
+      setSkipped([]);
       setPhase("failed");
     }
-  }, [selected, source]);
+  }, [selected, source, strict]);
 
   /** Cambiar el código invalida los artefactos y programa una validación. */
   const setSource = useCallback((value: string) => {
     setSourceState(value);
     setArtifacts([]);
+    setSkipped([]);
     setCompiledOk(null);
   }, []);
 
@@ -134,7 +140,7 @@ export function useCompiler() {
 
   return {
     // estado
-    source, sampleId, targets, selected, phase, diagnostics, artifacts,
+    source, sampleId, targets, selected, phase, diagnostics, artifacts, skipped, strict, setStrict,
     compiledOk, error, health, counts, verdict, hasResult,
     busy: phase === "checking" || phase === "compiling",
     // acciones

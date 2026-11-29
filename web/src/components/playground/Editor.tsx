@@ -156,7 +156,7 @@ export function Editor({ value, onChange, diagnostics, focus }: EditorProps) {
               return (
                 <span
                   key={`${d.code}-${i}`}
-                  className={`squiggle squiggle-${d.severity} absolute h-[4px]`}
+                  className={`squiggle squiggle-${d.severity} absolute h-1`}
                   style={{
                     top: PAD_Y + (d.line as number) * LINE_HEIGHT - 4,
                     left: `calc(${PAD_X}px + ${start}ch)`,

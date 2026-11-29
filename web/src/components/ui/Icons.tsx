@@ -64,3 +64,21 @@ export const IconFile = (p: IconProps) => (
 export const IconChevron = (p: IconProps) => (
   <Base {...p}><path d="m6 9 6 6 6-6" /></Base>
 );
+export const IconPlus = (p: IconProps) => (
+  <Base {...p}><path d="M12 5v14M5 12h14" /></Base>
+);
+export const IconPencil = (p: IconProps) => (
+  <Base {...p}><path d="M12 20h9" /><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z" /></Base>
+);
+export const IconTrash = (p: IconProps) => (
+  <Base {...p}><path d="M3 6h18" /><path d="M8 6V4h8v2" /><path d="M6 6l1 14h10l1-14" /></Base>
+);
+export const IconFolder = (p: IconProps) => (
+  <Base {...p}><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2Z" /></Base>
+);
+export const IconHistory = (p: IconProps) => (
+  <Base {...p}><path d="M3 12a9 9 0 1 0 3-6.7L3 8" /><path d="M3 3v5h5" /><path d="M12 7v5l3 2" /></Base>
+);
+export const IconMenu = (p: IconProps) => (
+  <Base {...p}><path d="M4 7h16M4 12h16M4 17h16" /></Base>
+);

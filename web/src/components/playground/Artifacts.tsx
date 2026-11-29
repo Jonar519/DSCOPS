@@ -63,7 +63,7 @@ export function Artifacts({ artifacts, compiledOk, compiling }: ArtifactsProps) 
 
   if (!artifacts.length) {
     return (
-      <div className="grid h-full min-h-[200px] place-items-center p-6 text-center">
+      <div className="grid h-full min-h-50 place-items-center p-6 text-center">
         {compiling ? (
           <p className="flex items-center gap-2 text-sm text-pencil">
             <span className="size-3 animate-spin rounded-full border-2 border-line border-t-amber" />

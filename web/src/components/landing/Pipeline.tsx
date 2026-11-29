@@ -24,7 +24,7 @@ const STAGES = [
     folder: "analysis/",
     input: "IR",
     output: "hallazgos",
-    text: "Diez reglas DevSecOps revisan el modelo. Un error detiene la compilación; un aviso solo informa.",
+    text: "Diez reglas DevSecOps revisan el modelo. Un error de sintaxis o semántica detiene la compilación; un problema de un destino omite solo ese destino; un aviso solo informa.",
   },
   {
     name: "Backends",

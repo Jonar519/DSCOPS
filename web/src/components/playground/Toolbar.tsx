@@ -7,18 +7,22 @@ import { SAMPLES } from "@/lib/samples";
 import type { Health, Target } from "@/lib/types";
 import { IconCheck, IconChevron } from "../ui/Icons";
 
-export function SamplePicker({ value, onChange }: { value: string; onChange: (id: string) => void }) {
+/** Menú para cargar una plantilla en el documento abierto. */
+export function SamplePicker({ onChange }: { onChange: (id: string) => void }) {
   return (
     <label className="relative inline-flex items-center">
-      <span className="sr-only">Cargar un ejemplo</span>
+      <span className="sr-only">Cargar una plantilla</span>
       <select
-        value={value}
-        onChange={(e) => onChange(e.target.value)}
-        className="appearance-none rounded-md border border-line bg-ink pl-3 pr-8 py-1.5 text-xs text-paper transition-colors hover:border-pencil"
+        value=""
+        onChange={(e) => e.target.value && onChange(e.target.value)}
+        className="appearance-none rounded-md border border-line bg-ink py-1.5 pl-3 pr-8 text-xs text-paper transition-colors hover:border-pencil"
       >
+        <option value="" disabled>
+          Cargar plantilla…
+        </option>
         {SAMPLES.map((s) => (
           <option key={s.id} value={s.id}>
-            Ejemplo: {s.label}
+            {s.label}
           </option>
         ))}
       </select>
