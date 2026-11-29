@@ -56,7 +56,6 @@ def migrate(conn: psycopg.Connection) -> list[str]:
 
 class PostgresStore:
     def __init__(self, conninfo: str, connect_timeout: float = DEFAULT_CONNECT_TIMEOUT_S) -> None:
-        self._timeout = connect_timeout
         self._pool = ConnectionPool(
             conninfo, min_size=1, max_size=5, open=False, timeout=connect_timeout
         )
@@ -66,7 +65,10 @@ class PostgresStore:
     def _connection_pool(self) -> ConnectionPool:
         with self._lock:
             if not self._ready:
-                self._pool.open(wait=True, timeout=self._timeout)
+                # No `open(wait=True)`: when it times out psycopg_pool blocks ~5 s closing the pool.
+                # Borrowing a connection fails after `connect_timeout` and leaves the pool usable.
+                if self._pool.closed:
+                    self._pool.open()
                 with self._pool.connection() as conn:
                     migrate(conn)
                 self._ready = True
@@ -80,8 +82,8 @@ class PostgresStore:
             # Never put the error text in the message: it can carry the connection string.
             raise StorageUnavailable("no se pudo conectar con PostgreSQL") from error
 
-    def close(self) -> None:
-        self._pool.close()
+    def close(self, timeout: float = 1.0) -> None:
+        self._pool.close(timeout=timeout)
 
     def snapshot(self, workspace: str) -> list[ProjectTree]:
         def work(conn: psycopg.Connection) -> list[ProjectTree]:
