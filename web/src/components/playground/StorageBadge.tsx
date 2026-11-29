@@ -4,8 +4,8 @@ import type { StorageInfo } from "@/lib/types";
 const TEXT = {
   memory: {
     dot: "bg-amber",
-    label: "Memoria temporal",
-    help: "Los documentos viven en la memoria de la API: se pierden al reiniciarla. Conecta una base de datos con DATABASE_URL para guardarlos.",
+    label: "Este navegador",
+    help: "Tus documentos se guardan en este navegador y la API los mantiene en memoria. Si la API se reinicia, se restauran desde aquí. Otro navegador o equipo no los verá; con DATABASE_URL se guardan en PostgreSQL.",
   },
   postgres: {
     dot: "bg-pass",

@@ -142,7 +142,9 @@ ProjectService (app) ──> ProjectStore (puerto)
 ```
 
 - **Sin base de datos** (por defecto, también en Vercel): `MemoryStore`. Los datos viven lo que
-  viva la instancia; en serverless pueden desaparecer o variar entre instancias.
+  viva la instancia. Para que no se pierdan, el frontend (`web/src/lib/mirror.ts`) guarda en
+  `localStorage` una copia por nombres y, si la API devuelve un workspace vacío, la restaura.
+  No incluye el historial, y si un documento está en ambos lados gana el del servidor.
 - **Con `DATABASE_URL`** (o `DSCOPS_DATABASE_URL`): `HybridStore`. Todo va a PostgreSQL. Si no
   responde, las escrituras se guardan en memoria y se encolan; al volver la base se reenvían en
   orden (`POST /v1/storage/sync` o en la siguiente llamada). Mientras está caída, las lecturas ven

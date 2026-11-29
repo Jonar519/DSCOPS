@@ -100,8 +100,18 @@ class ProjectService:
     def tree(self, workspace: str) -> list[ProjectTree]:
         return self._store.snapshot(workspace)
 
+    def _ensure_free_project_name(self, workspace: str, name: str, ignore_id: str = "") -> None:
+        taken = {
+            t.project.name.lower()
+            for t in self._store.snapshot(workspace)
+            if t.project.id != ignore_id
+        }
+        if name.lower() in taken:
+            raise InvalidInputError(f"ya existe un proyecto llamado '{name}'")
+
     def create_project(self, workspace: str, name: str) -> Project:
         name = _clean_name(name)
+        self._ensure_free_project_name(workspace, name)
         if self._store.usage(workspace).projects >= MAX_PROJECTS:
             raise LimitReachedError(f"máximo {MAX_PROJECTS} proyectos por workspace")
         now = self._now()
@@ -110,9 +120,10 @@ class ProjectService:
         return project
 
     def rename_project(self, workspace: str, project_id: str, name: str) -> Project:
-        project = replace(
-            self._project(workspace, project_id), name=_clean_name(name), updated_at=self._now()
-        )
+        current = self._project(workspace, project_id)
+        new_name = _clean_name(name)
+        self._ensure_free_project_name(workspace, new_name, ignore_id=project_id)
+        project = replace(current, name=new_name, updated_at=self._now())
         self._store.save_project(workspace, project)
         return project
 

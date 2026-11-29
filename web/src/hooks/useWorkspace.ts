@@ -11,6 +11,7 @@
  */
 import { useCallback, useEffect, useRef, useState } from "react";
 import { api } from "@/lib/api";
+import { mirror, restoreFromMirror } from "@/lib/mirror";
 import { DEFAULT_SAMPLE } from "@/lib/samples";
 import type { VersionMeta, Workspace } from "@/lib/types";
 
@@ -56,10 +57,28 @@ export function useWorkspace(onOpen: (source: string) => void) {
   const lastSaved = useRef<string | null>(null);
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const started = useRef(false);
+  const treeRef = useRef<Workspace | null>(null);
+  useEffect(() => {
+    treeRef.current = workspace;
+  }, [workspace]);
   const onOpenRef = useRef(onOpen);
   useEffect(() => {
     onOpenRef.current = onOpen;
   });
+
+  /** Nombres (no ids) de un proyecto/documento: la copia del navegador se guarda por nombre. */
+  const namesOf = useCallback((projectId: string, documentId?: string) => {
+    const entry = treeRef.current?.projects.find((p) => p.project.id === projectId);
+    return {
+      project: entry?.project.name,
+      doc: documentId ? entry?.documents.find((d) => d.id === documentId)?.name : undefined,
+    };
+  }, []);
+
+  /** Ejecuta `change` sobre la copia solo si la API guarda en memoria. */
+  const track = useCallback((change: () => void) => {
+    if (treeRef.current?.storage.mode === "memory") change();
+  }, []);
 
   const refresh = useCallback(async () => {
     const next = await api.workspace();
@@ -90,6 +109,10 @@ export function useWorkspace(onOpen: (source: string) => void) {
     try {
       await api.updateDocument(target.projectId, target.documentId, { source: text });
       lastSaved.current = text;
+      track(() => {
+        const n = namesOf(target.projectId, target.documentId);
+        if (n.project && n.doc) mirror.saveDoc(n.project, n.doc, text);
+      });
       setSave(pending.current === null ? "saved" : "dirty");
       // Solo cambia el tamaño que se ve en el árbol: no hace falta pedirlo de nuevo.
       setWorkspace((w) =>
@@ -106,7 +129,7 @@ export function useWorkspace(onOpen: (source: string) => void) {
       setSave("error");
       setError((e as Error).message);
     }
-  }, []);
+  }, [track, namesOf]);
 
   const queueSave = useCallback(
     (source: string) => {
@@ -169,10 +192,13 @@ export function useWorkspace(onOpen: (source: string) => void) {
     void (async () => {
       try {
         let tree = await api.workspace();
+        // La API perdió su memoria (reinicio o instancia nueva): se recupera la copia del navegador.
+        if (tree.storage.mode === "memory" && (await restoreFromMirror(tree))) tree = await api.workspace();
         if (!tree.projects.length) {
           const project = await api.createProject("Mi proyecto");
           await api.createDocument(project.id, "app.dscops", DEFAULT_SAMPLE.source);
           tree = await api.workspace();
+          if (tree.storage.mode === "memory") mirror.saveDoc("Mi proyecto", "app.dscops", DEFAULT_SAMPLE.source);
         }
         setWorkspace(tree);
         const last = recall();
@@ -212,28 +238,33 @@ export function useWorkspace(onOpen: (source: string) => void) {
     (name: string) =>
       guard(async () => {
         await api.createProject(name);
+        track(() => mirror.addProject(name));
         await refresh();
       }),
-    [guard, refresh],
+    [guard, refresh, track],
   );
 
   const renameProject = useCallback(
     (id: string, name: string) =>
       guard(async () => {
+        const before = namesOf(id).project;
         await api.renameProject(id, name);
+        track(() => before && mirror.renameProject(before, name));
         await refresh();
       }),
-    [guard, refresh],
+    [guard, refresh, track, namesOf],
   );
 
   const deleteProject = useCallback(
     (id: string) =>
       guard(async () => {
+        const before = namesOf(id).project;
         await api.deleteProject(id);
+        track(() => before && mirror.removeProject(before));
         const tree = await refresh();
         if (activeRef.current?.projectId === id) await openAnyOrClose(tree);
       }),
-    [guard, refresh, openAnyOrClose],
+    [guard, refresh, openAnyOrClose, track, namesOf],
   );
 
   const createDocument = useCallback(
@@ -241,19 +272,25 @@ export function useWorkspace(onOpen: (source: string) => void) {
       guard(async () => {
         await flush();
         const created = await api.createDocument(projectId, name, source);
+        track(() => {
+          const project = namesOf(projectId).project;
+          if (project) mirror.saveDoc(project, created.name, source);
+        });
         await refresh();
         await open(projectId, created.id);
       }),
-    [guard, flush, refresh, open],
+    [guard, flush, refresh, open, track, namesOf],
   );
 
   const renameDocument = useCallback(
     (projectId: string, documentId: string, name: string) =>
       guard(async () => {
-        await api.updateDocument(projectId, documentId, { name });
+        const before = namesOf(projectId, documentId);
+        const renamed = await api.updateDocument(projectId, documentId, { name });
+        track(() => before.project && before.doc && mirror.renameDoc(before.project, before.doc, renamed.name));
         await refresh();
       }),
-    [guard, refresh],
+    [guard, refresh, track, namesOf],
   );
 
   const deleteDocument = useCallback(
@@ -263,11 +300,13 @@ export function useWorkspace(onOpen: (source: string) => void) {
           pending.current = null; // no tiene sentido guardar lo que se va a borrar
           if (timer.current) clearTimeout(timer.current);
         }
+        const before = namesOf(projectId, documentId);
         await api.deleteDocument(projectId, documentId);
+        track(() => before.project && before.doc && mirror.removeDoc(before.project, before.doc));
         const tree = await refresh();
         if (activeRef.current?.documentId === documentId) await openAnyOrClose(tree);
       }),
-    [guard, refresh, openAnyOrClose],
+    [guard, refresh, openAnyOrClose, track, namesOf],
   );
 
   const openDocument = useCallback(

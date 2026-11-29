@@ -117,3 +117,14 @@ def test_deleting_a_project_deletes_its_documents(service: ProjectService) -> No
         service.get_document(WS, project.id, doc.id)
     with pytest.raises(NotFoundError):
         service.delete_project(WS, project.id)
+
+
+def test_project_names_are_unique_ignoring_case(service: ProjectService) -> None:
+    first = service.create_project(WS, "Infra")
+    with pytest.raises(InvalidInputError):
+        service.create_project(WS, "infra")
+    other = service.create_project(WS, "Otro")
+    with pytest.raises(InvalidInputError):
+        service.rename_project(WS, other.id, "INFRA")
+    # Renaming a project to its own name (different case) is allowed.
+    assert service.rename_project(WS, first.id, "INFRA").name == "INFRA"

@@ -17,8 +17,9 @@ El navegador solo conoce la URL del front, por eso no hace falta CORS.
 
 1. *Add New → Project*, importa el repo, **Root Directory = `.`**, Framework Preset = *Other*.
 2. Variables de entorno: ninguna es obligatoria. Sin `DATABASE_URL` los proyectos viven en la
-   memoria de la función (**temporal**: Vercel crea y destruye instancias, y dos peticiones
-   pueden caer en instancias distintas). Para que se guarden de verdad, crea una base
+   memoria de la función (Vercel crea y destruye instancias, así que esa memoria se pierde).
+   El navegador guarda una copia por nombres y la restaura sola, pero solo en ese navegador y
+   sin historial. Para que se guarden de verdad y se compartan entre equipos, crea una base
    PostgreSQL (p. ej. Vercel Postgres / Neon desde *Storage*) y define `DATABASE_URL` en este
    proyecto. Las migraciones se aplican solas en el primer uso.
 3. **Settings → Deployment Protection → Vercel Authentication: desactívala** para este
@@ -38,9 +39,9 @@ Python 3.12 sale de `requires-python` en `pyproject.toml`.
 
 | Dónde | `DATABASE_URL` | Modo | Qué pasa con los datos |
 |---|---|---|---|
-| Local sin base | no | `memory` | se pierden al reiniciar la API |
+| Local sin base | no | `memory` | el navegador conserva una copia y la restaura si la API se reinicia |
 | Local con `compose.dev.yaml` | sí | `postgres` | persisten en el volumen de Docker |
-| Vercel sin base | no | `memory` | temporales y pueden variar entre instancias |
+| Vercel sin base | no | `memory` | el navegador conserva una copia y la restaura cuando la función pierde su memoria |
 | Vercel con Postgres | sí | `postgres` | persisten |
 
 Si la base deja de responder, la API pasa a `degraded`: guarda en memoria, encola los cambios y
@@ -69,8 +70,8 @@ repositorio ni en issues.
 - **Arranque en frío**: la primera petición a la API puede tardar unos segundos; el front
   espera hasta 20 s antes de mostrar un error.
 - **CSP**: solo se envía `frame-ancestors 'none'`. Una CSP completa en Next exige nonces.
-- **Sin cuentas**: el workspace es un id aleatorio guardado en el navegador. Borrar los datos del
-  sitio o cambiar de navegador deja los proyectos huérfanos (siguen en la base, sin forma de
-  llegar a ellos).
+- **Sin cuentas**: el workspace es un id aleatorio guardado en el navegador. Cada navegador o equipo
+  tiene sus propios proyectos y no ve los de otro. Borrar los datos del sitio los deja huérfanos
+  (en la base, sin forma de llegar a ellos); sin base, la copia del navegador también se borra.
 - No se desplegó en un proyecto real desde este repositorio: valida los pasos 1 y 2
   con una *Preview Deployment* antes de apuntar un dominio.
